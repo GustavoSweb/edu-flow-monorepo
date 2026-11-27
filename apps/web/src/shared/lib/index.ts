@@ -1,2 +1,2 @@
 export { cn } from "./cn";
-export { formatPrice, formatInstallments } from "./format";
+export { formatPrice, formatInstallments, formatMoney } from "./format";

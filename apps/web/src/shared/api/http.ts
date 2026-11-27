@@ -35,3 +35,8 @@ export async function http<T>(path: string, init: RequestInit = {}): Promise<T> 
 }
 
 export const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Lê da API real ou, no modo de dados de exemplo, devolve o mock (mesmo formato do contrato). */
+export async function fromApi<T>(path: string, mock: () => T): Promise<T> {
+  return env.useMocks ? mock() : http<T>(path);
+}
