@@ -1,1 +1,1 @@
-export { CatalogPage as default, metadata } from "@/_pages/catalog";
+export { CatalogPage as default, metadata } from "@/_pages/publico/catalog";

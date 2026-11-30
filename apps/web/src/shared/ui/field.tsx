@@ -2,6 +2,7 @@
 
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/shared/lib";
+import { inputClass } from "./input-class";
 
 type FieldProps = ComponentProps<"input"> & {
   label: string;
@@ -11,8 +12,6 @@ type FieldProps = ComponentProps<"input"> & {
   labelAside?: ReactNode;
 };
 
-export const inputClass =
-  "w-full rounded-md border bg-surface px-4 py-3 text-[15px] text-fg placeholder:text-subtle transition-colors focus:outline-2 focus:outline-offset-1 focus:outline-focus";
 
 export function Field({ label, hint, error, labelAside, className, id, type, ...props }: FieldProps) {
   const autoId = useId();

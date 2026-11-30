@@ -35,6 +35,18 @@
   --color-line-done: var(--line-done);
   --color-code-bg: var(--code-bg);
   --color-code-text: var(--code-text);
+  --color-code-border: var(--code-border);
+  --color-code-muted: var(--code-muted);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-string: var(--code-string);
+  --color-code-number: var(--code-number);
+  --color-code-function: var(--code-function);
+  --color-code-error: var(--code-error);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
   --color-petroleo-50: var(--p-petroleo-50);
   --color-petroleo-600: var(--p-petroleo-600);
   --color-petroleo-700: var(--p-petroleo-700);

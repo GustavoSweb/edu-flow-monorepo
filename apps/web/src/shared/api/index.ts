@@ -1,1 +1,1 @@
-export { http, ApiRequestError, delay } from "./http";
+export { http, fromApi, ApiRequestError, delay } from "./http";

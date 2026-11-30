@@ -1,1 +1,1 @@
-export { HomePage as default, metadata } from "@/_pages/home";
+export { HomePage as default, metadata } from "@/_pages/publico/home";

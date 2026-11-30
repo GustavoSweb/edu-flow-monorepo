@@ -25,7 +25,7 @@ export function PurchaseCard({ course }: { course: CourseDetails }) {
           Assistir aula grátis
         </ButtonLink>
       </div>
-      {!free && <ApplyCoupon courseId={course.id} priceCents={course.priceCents} />}
+      {!free && <ApplyCoupon courseId={course.id} priceCents={course.priceCents} checkoutHref={`/checkout/${course.slug}`} />}
       <ul className="flex flex-col gap-2.5 border-t border-border pt-5 text-[15px]">
         <li className="flex gap-3"><Check />Acesso por 12 meses</li>
         <li className="flex gap-3"><Check />{course.questionsCount} questões comentadas</li>

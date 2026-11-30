@@ -1,1 +1,1 @@
-export { LoginPage as default, metadata } from "@/_pages/login";
+export { LoginPage as default, metadata } from "@/_pages/publico/login";
