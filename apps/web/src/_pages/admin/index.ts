@@ -13,3 +13,5 @@ export {
   AdminApplicationReviewPage,
   metadata,
 } from "./ui/admin-pages";
+export { AdminPayoutsPage } from "./ui/admin-payouts-page";
+export { AdminPrivacyPage } from "./ui/admin-privacy-page";

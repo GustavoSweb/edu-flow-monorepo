@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoutButton } from "@/features/logout";
 import { cn } from "@/shared/lib";
+import { NotificationLink } from "./notification-link";
 import { Avatar, ButtonLink, Container, IconPlus, Logo } from "@/shared/ui";
 
 type NavItem = { href: string; label: string; also?: string[] };
@@ -27,7 +28,7 @@ const NAV: Record<Role, NavItem[]> = {
     { href: "/admin", label: "Visão geral" },
     { href: "/admin/usuarios", label: "Usuários", also: ["/admin/solicitacoes"] },
     { href: "/admin/cursos", label: "Cursos" },
-    { href: "/admin/pedidos", label: "Pedidos", also: ["/admin/reembolsos"] },
+    { href: "/admin/pedidos", label: "Pedidos", also: ["/admin/reembolsos", "/admin/repasses"] },
     { href: "/admin/metricas", label: "Métricas" },
     { href: "/admin/questoes", label: "Questões" },
   ],
@@ -39,11 +40,13 @@ const MENU: Record<Role, NavItem[]> = {
     { href: "/quero-ser-instrutor", label: "Quero ser instrutor" },
   ],
   INSTRUCTOR: [
+    { href: "/instrutor/cursos/novo", label: "Novo curso" },
     { href: "/meus-cursos", label: "Área do aluno" },
     { href: "/pedidos", label: "Meus pedidos" },
   ],
   ADMIN: [
     { href: "/admin/reembolsos", label: "Reembolsos" },
+    { href: "/admin/privacidade", label: "Solicitações de privacidade" },
     { href: "/admin/solicitacoes", label: "Solicitações de instrutor" },
   ],
 };
@@ -67,7 +70,7 @@ export function AppHeader({ role, initials, name }: { role: Role; initials: stri
 
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur">
-      <Container className="flex h-16 items-center gap-8">
+      <Container className="flex h-16 items-center gap-2 sm:gap-8">
         <Logo href={nav[0]?.href} />
         <nav aria-label="Principal" className="hidden lg:block">
           <ul className="flex items-center gap-6">
@@ -91,8 +94,9 @@ export function AppHeader({ role, initials, name }: { role: Role; initials: stri
           </ul>
         </nav>
         <div className="ml-auto flex items-center gap-3">
+          <NotificationLink />
           {role === "INSTRUCTOR" && (
-            <ButtonLink href="/instrutor/cursos/novo" size="sm">
+            <ButtonLink href="/instrutor/cursos/novo" size="sm" className="hidden sm:inline-flex">
               <IconPlus size={18} /> Novo curso
             </ButtonLink>
           )}

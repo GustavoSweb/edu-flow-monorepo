@@ -1,5 +1,6 @@
 import { SaveDraftButton } from "@/features/edit-course";
 import { Button, ButtonLink, PageHeader, Stepper } from "@/shared/ui";
+import { env } from "@/shared/config";
 
 const STEPS = ["Dados do curso", "Estrutura", "Preço e cupons", "Revisão"];
 
@@ -22,10 +23,10 @@ export function CourseWizardHeader({
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Novo curso"
-        title={title}
+        title={title || "Novo curso"}
         actions={
           <>
-            <SaveDraftButton courseId={courseId} />
+            {env.useMocks && <SaveDraftButton courseId={courseId} />}
             {formId ? (
               <Button type="submit" form={formId}>
                 Continuar
@@ -36,7 +37,7 @@ export function CourseWizardHeader({
           </>
         }
       />
-      <Stepper steps={STEPS} current={step} />
+      <Stepper steps={env.useMocks ? STEPS : ["Dados do curso", "Estrutura", "Preço", "Revisão"]} current={step} />
     </div>
   );
 }

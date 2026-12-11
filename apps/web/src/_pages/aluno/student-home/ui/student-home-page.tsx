@@ -1,12 +1,35 @@
 import type { Metadata } from "next";
-import { getMyCourses, getStudentHome, MyCourseCard } from "@/entities/enrollment";
+import { getEnrollments, getMyCourses, getStudentHome, MyCourseCard } from "@/entities/enrollment";
+import { env } from "@/shared/config";
 import { requireSession } from "@/entities/session";
-import { ButtonLink, Card, Container, FlowLine, IconPlay, ProgressBar } from "@/shared/ui";
+import { ButtonLink, Card, Container, FlowLine, IconPlay, PageHeader, ProgressBar } from "@/shared/ui";
 
 export const metadata: Metadata = { title: "Meus cursos · EduFlow" };
 
 /** T10: área do aluno. */
 export async function StudentHomePage() {
+  if (!env.useMocks) {
+    const courses = await getEnrollments();
+    return (
+      <Container className="flex flex-col gap-6 py-10">
+        <PageHeader title="Meus cursos" />
+        {courses.length === 0 && <p>Você ainda não tem cursos com acesso ativo.</p>}
+        <div className="grid gap-4 md:grid-cols-2">
+          {courses.map((course) => (
+            <Card key={course.slug} className="flex flex-col gap-3 p-6">
+              <h2 className="font-display text-xl font-bold">{course.title}</h2>
+              <p className="text-sm text-muted">{course.examBoard} · {course.modulesCount} módulos</p>
+              <p className="text-sm text-muted">Acesso até {new Date(course.accessUntil).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</p>
+              <ProgressBar value={course.progress.percent} label={`Progresso em ${course.title}`} />
+              <p className="text-sm text-muted">{course.progress.completed} de {course.progress.total} aulas concluídas · {course.progress.percent}%</p>
+              <ButtonLink href={`/meus-cursos/${course.slug}`} className="self-start">Abrir curso</ButtonLink>
+            </Card>
+          ))}
+        </div>
+        <ButtonLink href="/cursos" variant="secondary" className="self-start">Ver catálogo</ButtonLink>
+      </Container>
+    );
+  }
   const [user, home, courses] = await Promise.all([requireSession(), getStudentHome(), getMyCourses()]);
   const { resume, dailyGoal, nextMock } = home;
   return (

@@ -15,7 +15,9 @@ export class ApiRequestError extends Error {
 export async function http<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${env.apiUrl}${path}`, {
+    const sameOrigin = path === "/me" || /^\/(auth|orders|subscriptions|cart|questions|me\/(?:instructor-application|enrollments|assessments|performance|payouts|notifications|deletion-request|data-export)|admin\/(?:instructor-applications|refunds|payouts|connect-accounts|users|orders|privacy)|(?:admin|instructor)\/courses)(?:[/?]|$)/.test(path);
+    const url = typeof window !== "undefined" && sameOrigin ? `/api${path}` : `${env.apiUrl}${path}`;
+    res = await fetch(url, {
       ...init,
       credentials: "include",
       headers: { "Content-Type": "application/json", ...init.headers },

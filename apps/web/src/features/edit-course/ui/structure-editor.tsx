@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import type { DraftLesson, DraftModule } from "@/entities/course";
+import type { DraftLesson, DraftModule } from "@/entities/course-authoring";
 import { cn } from "@/shared/lib";
-import { Card, IconGrip, IconPdf, IconPencil, IconPlay, IconPlus, IconQuestion, inputClass } from "@/shared/ui";
+import { Alert, Button, Card, IconGrip, IconPdf, IconPencil, IconPlay, IconPlus, IconQuestion, inputClass } from "@/shared/ui";
+import { env } from "@/shared/config";
+import { saveDraft } from "../api/save-draft";
 
-const ICON = { video: IconPlay, pdf: IconPdf, questions: IconQuestion, code: IconPlay } as const;
-let uid = 100;
+const ICON = { video: IconPlay, pdf: IconPdf, questions: IconQuestion, code: IconPlay, text: IconPdf, link: IconPdf } as const;
 
 function move<T>(xs: T[], from: number, to: number) {
   if (to < 0 || to >= xs.length) return xs;
@@ -55,9 +57,37 @@ function InlineAdd({ label, onAdd, block }: { label: string; onAdd: (title: stri
 }
 
 /** T23: módulos e aulas. A ordem muda com os botões ↑ ↓ (acessível por teclado, no lugar do arrastar). */
-export function StructureEditor({ courseId, initial }: { courseId: string; initial: DraftModule[] }) {
+export function StructureEditor({ courseId, initial, initialRevision, formId, nextHref, priceDefined }: {
+  courseId: string; initial: DraftModule[]; initialRevision?: number; formId?: string; nextHref?: string; priceDefined: boolean;
+}) {
+  const router = useRouter();
   const [modules, setModules] = useState(initial);
+  const [revision, setRevision] = useState(initialRevision);
+  const [savedLessons, setSavedLessons] = useState(() => new Set(initial.flatMap((module) => module.lessons.map((lesson) => lesson.id))));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const lessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
+
+  async function save(continueAfter: boolean) {
+    if (busy) return;
+    setBusy(true);
+    setSaved(false);
+    setError(null);
+    try {
+      const result = await saveDraft(courseId, "structure", { revision, modules });
+      if (result) {
+        setRevision(result.revision);
+        setSavedLessons(new Set(result.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id))));
+      }
+      setSaved(true);
+      if (continueAfter && nextHref) router.push(nextHref);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Não foi possível salvar a estrutura.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const update = (i: number, fn: (m: DraftModule) => DraftModule) => setModules((ms) => ms.map((m, j) => (j === i ? fn(m) : m)));
   const moveBtn = "grid size-7 place-items-center rounded text-muted hover:bg-sunken disabled:opacity-30";
@@ -65,6 +95,7 @@ export function StructureEditor({ courseId, initial }: { courseId: string; initi
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1fr_360px]">
       <div className="flex flex-col gap-4">
+        {!env.useMocks && <form id={formId} onSubmit={(event) => { event.preventDefault(); void save(true); }} />}
         {modules.map((m, i) => (
           <Card key={m.id} className="flex flex-col gap-3 p-5">
             <div className="flex items-center gap-2">
@@ -106,20 +137,23 @@ export function StructureEditor({ courseId, initial }: { courseId: string; initi
                     >
                       ↓
                     </button>
-                    <Link href={`/instrutor/cursos/${courseId}/aulas/${l.id}`} aria-label={`Editar ${l.title}`} className="text-fg">
+                    {(env.useMocks || savedLessons.has(l.id)) && <Link href={`/instrutor/cursos/${courseId}/aulas/${l.id}`} aria-label={`Editar ${l.title}`} className="text-fg">
                       <IconPencil size={18} />
-                    </Link>
+                    </Link>}
                   </li>
                 );
               })}
             </ul>
             <InlineAdd
               label="Adicionar aula"
-              onAdd={(title) => update(i, (mm) => ({ ...mm, lessons: [...mm.lessons, { id: `a-${uid++}`, title, kind: "video", length: "—" }] }))}
+              onAdd={(title) => update(i, (mm) => ({ ...mm, lessons: [...mm.lessons, { id: crypto.randomUUID(), title, kind: env.useMocks ? "video" : "text", length: "Sem conteúdo" }] }))}
             />
           </Card>
         ))}
-        <InlineAdd block label="Adicionar módulo" onAdd={(title) => setModules((ms) => [...ms, { id: `m-${uid++}`, title, lessons: [] }])} />
+        <InlineAdd block label="Adicionar módulo" onAdd={(title) => setModules((ms) => [...ms, { id: crypto.randomUUID(), title, lessons: [] }])} />
+        {!env.useMocks && <Button className="self-start" variant="secondary" disabled={busy} onClick={() => void save(false)}>{busy ? "Salvando…" : "Salvar estrutura"}</Button>}
+        {saved && <Alert tone="success" title="Estrutura salva." />}
+        {error && <Alert tone="error" title={error} />}
       </div>
       <div className="flex flex-col gap-5">
         <Card className="flex flex-col gap-3 p-6">
@@ -128,7 +162,7 @@ export function StructureEditor({ courseId, initial }: { courseId: string; initi
             {[
               { label: "Pelo menos 1 módulo", ok: modules.length > 0 },
               { label: "Pelo menos 1 aula", ok: lessons > 0 },
-              { label: "Preço definido", ok: false },
+              { label: "Preço definido", ok: priceDefined },
             ].map((c) => (
               <li key={c.label} className={cn("flex items-center gap-3", !c.ok && "text-muted")}>
                 <span aria-hidden="true" className={cn("size-3.5 rounded-full border-2", c.ok ? "border-success bg-success" : "border-line")} />
@@ -140,7 +174,7 @@ export function StructureEditor({ courseId, initial }: { courseId: string; initi
         </Card>
         <div className="rounded-lg bg-sunken p-6">
           <h2 className="font-semibold">Dica</h2>
-          <p className="mt-2 text-sm text-muted">Use as setas para mudar a ordem de módulos e aulas. O lápis abre o editor da aula.</p>
+          <p className="mt-2 text-sm text-muted">Use as setas para mudar a ordem. Salve a estrutura antes de abrir o editor de uma aula nova.</p>
         </div>
       </div>
     </div>

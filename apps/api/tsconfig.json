@@ -1,0 +1,5 @@
+{
+  "extends": "@eduflow/config/tsconfig.base.json",
+  "compilerOptions": { "experimentalDecorators": true, "noEmit": true, "types": ["node"] },
+  "include": ["src/**/*.ts", "prisma.config.ts"]
+}

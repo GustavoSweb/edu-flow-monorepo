@@ -1,14 +1,15 @@
 export type CertificateCard =
-  | { kind: "issued"; course: string; meta: string; issuedAt: string; code: string }
-  | { kind: "pending"; course: string; slug: string; progress: number };
+  | { kind: "issued"; course: string; meta: string; issuedAt: string; code: string; download?: string }
+  | { kind: "pending"; course: string; slug: string; progress: number }
+  | { kind: "generating"; course: string; enrollmentId: string };
 
 export type Certificate = {
   code: string;
   student: string;
   course: string;
   hours: number;
-  questions: number;
-  practices: number;
+  questions?: number;
+  practices?: number;
   modules: number;
   date: string;
   instructor: string;

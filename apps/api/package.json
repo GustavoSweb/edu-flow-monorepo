@@ -1,0 +1,52 @@
+{
+  "name": "@eduflow/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "build": "pnpm generate && node build.mjs",
+    "typecheck": "pnpm generate && tsc --noEmit",
+    "dev": "pnpm generate && node build.mjs --watch",
+    "start": "node dist/main.mjs",
+    "test:e2e": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
+    "@aws-sdk/s3-presigned-post": "^3.1187.0",
+    "@aws-sdk/s3-request-presigner": "^3.1187.0",
+    "@eduflow/contracts": "workspace:*",
+    "@fontsource/noto-sans": "^5.3.1",
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/jwt": "^12.0.5",
+    "@nestjs/platform-express": "12.6.3",
+    "@nestjs/swagger": "^12.0.0",
+    "@nestjs/throttler": "^6.0.0",
+    "@node-rs/argon2": "^2.0.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bullmq": "^6.7.13",
+    "dotenv": "^17.0.0",
+    "helmet": "^8.0.0",
+    "ioredis": "^6.1.1",
+    "mediainfo.js": "^0.3.9",
+    "nodemailer": "^8.0.0",
+    "pdfkit": "^0.21.0",
+    "pg": "^8.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0",
+    "stripe": "^23.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eduflow/config": "workspace:*",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22",
+    "@types/nodemailer": "^7.0.0",
+    "@types/pdfkit": "^0.17.7",
+    "esbuild": "^0.28.0",
+    "prisma": "7.10.1",
+    "typescript": "~6.0.3"
+  }
+}

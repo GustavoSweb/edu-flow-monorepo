@@ -1,6 +1,6 @@
 "use client";
 
-import { AREAS, EXAM_BOARDS } from "@eduflow/contracts";
+import { AREAS, EXAM_BOARDS, SAMPLE_MAX_BYTES, SampleContentTypeSchema, type SampleUpload } from "@eduflow/contracts";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { delay, http } from "@/shared/api";
@@ -10,10 +10,29 @@ import { Alert, Button, Checkbox, IconUpload, SelectField, TextareaField, TextFi
 
 type Errors = Partial<Record<"experience" | "link" | "sample" | "terms" | "boards", string>>;
 
-async function submit(data: FormData) {
+async function submit(data: FormData, sample: File) {
   if (env.useMocks) return delay(700);
-  // O vídeo vai direto para o S3/MinIO por URL pré-assinada; aqui só o formulário.
-  await http("/me/instructor-application", { method: "POST", body: JSON.stringify(Object.fromEntries(data)) });
+  const upload = await http<SampleUpload>("/me/instructor-application/sample-upload", {
+    method: "POST", body: JSON.stringify({ contentType: sample.type }),
+  });
+  const video = new FormData();
+  for (const [name, value] of Object.entries(upload.fields)) video.append(name, value);
+  video.append("file", sample);
+  if (!(await fetch(upload.url, { method: "POST", body: video })).ok) {
+    throw new Error("Não foi possível enviar a aula de amostra.");
+  }
+  await http("/me/instructor-application", {
+    method: "POST",
+    body: JSON.stringify({
+      area: data.get("area"),
+      boards: data.getAll("boards"),
+      experience: data.get("experience"),
+      link: data.get("link"),
+      terms: Boolean(data.get("terms")),
+      sampleId: upload.id,
+      sampleFile: sample.name,
+    }),
+  });
 }
 
 /** T40: pedido de acesso de instrutor (experiência, link, aula de amostra e aceite dos termos). */
@@ -21,21 +40,23 @@ export function ApplyInstructorForm() {
   const router = useRouter();
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
-  const [sample, setSample] = useState<{ name: string; size: string } | null>(null);
+  const [sample, setSample] = useState<File | null>(null);
   const [sampleError, setSampleError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const onFile = (file?: File) => {
+    setSample(null);
+    setSampleError(null);
     if (!file) return;
-    if (!/^video\/(mp4|quicktime|webm)$/.test(file.type)) {
+    if (!SampleContentTypeSchema.safeParse(file.type).success || !file.size) {
       setSampleError(`“${file.name}” não é um vídeo. Envie MP4, MOV ou WebM.`);
       return;
     }
-    if (file.size > 500 * 1024 * 1024) {
+    if (file.size > SAMPLE_MAX_BYTES) {
       setSampleError("O vídeo passa de 500 MB. Envie uma aula de até 10 minutos.");
       return;
     }
-    setSampleError(null);
-    setSample({ name: file.name, size: `${Math.round(file.size / 1024 / 1024)} MB` });
+    setSample(file);
   };
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -48,10 +69,17 @@ export function ApplyInstructorForm() {
     if (!data.get("terms")) next.terms = "Aceite os Termos do instrutor para continuar.";
     if (!data.getAll("boards").length) next.boards = "Escolha pelo menos uma banca.";
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length || !sample) return;
     setBusy(true);
-    await submit(data);
-    router.push("/quero-ser-instrutor/status");
+    setSubmitError(null);
+    try {
+      await submit(data, sample);
+      router.push("/quero-ser-instrutor/status");
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "Não foi possível enviar a solicitação.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -94,7 +122,7 @@ export function ApplyInstructorForm() {
           </span>
           <span>
             <span className="block font-semibold">Aula de amostra (até 10 min)</span>
-            <span className="block text-sm text-muted">{sample ? `${sample.name} · ${sample.size} · pronto para enviar` : "Clique para escolher um vídeo MP4, MOV ou WebM"}</span>
+            <span className="block text-sm text-muted">{sample ? `${sample.name} · ${Math.round(sample.size / 1024 / 1024)} MB` : "Clique para escolher um vídeo MP4, MOV ou WebM"}</span>
           </span>
           <input type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
         </label>
@@ -102,6 +130,7 @@ export function ApplyInstructorForm() {
       </div>
       <Checkbox name="terms" label="Li e aceito os Termos do instrutor (comissão, repasse e qualidade do conteúdo)" error={errors.terms} />
       {Object.keys(errors).length > 0 && <Alert tone="error" title="Revise os campos destacados." />}
+      {submitError && <Alert tone="error" title={submitError} />}
       <Button type="submit" className="self-start" disabled={busy}>
         {busy ? "Enviando…" : "Enviar solicitação"}
       </Button>

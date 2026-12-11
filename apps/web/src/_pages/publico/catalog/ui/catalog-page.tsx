@@ -1,6 +1,6 @@
 import { CatalogQuerySchema } from "@eduflow/contracts";
 import type { Metadata } from "next";
-import { CourseCard, getCourses } from "@/entities/course";
+import { catalogSearchParams, CourseCard, getCourses } from "@/entities/course";
 import { CatalogFilters, CatalogSearch, CatalogSort } from "@/features/catalog-filters";
 import { ButtonLink, Container } from "@/shared/ui";
 import { SiteFooter } from "@/widgets/site-footer";
@@ -24,8 +24,12 @@ function parseQuery(sp: SearchParams) {
 }
 
 export async function CatalogPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const query = parseQuery(await searchParams);
-  const { items, meta } = await getCourses(query);
+  const params = await searchParams;
+  const query = parseQuery(params);
+  const requestedPage = Number(params.page);
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 100_000 ? requestedPage : 1;
+  const { items, meta } = await getCourses(query, page);
+  const pageCount = Math.ceil(meta.total / (meta.pageSize || 1));
 
   return (
     <>
@@ -64,6 +68,12 @@ export async function CatalogPage({ searchParams }: { searchParams: Promise<Sear
                     Limpar filtros
                   </ButtonLink>
                 </div>
+              )}
+              {(pageCount > 1 || meta.page > 1) && (
+                <nav aria-label="Paginação do catálogo" className="flex items-center gap-3">
+                  {meta.page > 1 && <ButtonLink variant="secondary" href={`/cursos?${catalogSearchParams(query, Math.min(meta.page - 1, pageCount || 1))}`}>Anterior</ButtonLink>}
+                  {meta.page < pageCount && <ButtonLink variant="secondary" href={`/cursos?${catalogSearchParams(query, meta.page + 1)}`}>Próxima</ButtonLink>}
+                </nav>
               )}
             </section>
           </div>

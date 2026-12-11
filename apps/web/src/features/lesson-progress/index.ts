@@ -1,1 +1,1 @@
-export { CompleteLessonButton } from "./ui/complete-lesson-button";
+export { CompleteLessonButton, LessonVideo } from "./ui/complete-lesson-button";

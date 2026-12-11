@@ -29,12 +29,14 @@ export type CourseSummary = {
   hasCodePractice: boolean;
   /** Preço em centavos; 0 = gratuito. */
   priceCents: number;
+  monthlyPriceCents?: number | null;
 };
 
 export type CourseModule = { title: string; lessonsCount: number; questionsCount: number };
 
 export type CourseDetails = CourseSummary & {
   subtitle: string;
+  description?: string;
   instructorName: string;
   lessonsCount: number;
   mockExamsCount: number;

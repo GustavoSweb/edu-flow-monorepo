@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { CourseReview } from "@/entities/course";
+import type { CourseReview } from "@/entities/course-authoring";
 import { delay, http } from "@/shared/api";
 import { env } from "@/shared/config";
 import { Alert, Button, Card, Checkbox, TextareaField } from "@/shared/ui";
 
-async function decide(courseId: string, decision: "approve" | "changes", comment: string) {
+async function decide(courseId: string, decision: "approve" | "changes", comment: string, revision: number | undefined, criteria: boolean[]) {
   if (env.useMocks) return delay(500);
-  await http(`/admin/courses/${courseId}/review`, { method: "POST", body: JSON.stringify({ decision, comment }) });
+  await http(`/admin/courses/${courseId}/review`, { method: "POST", body: JSON.stringify({ decision, comment, revision, criteria }) });
 }
 
 /** T37: checklist de revisão; só publica com todos os itens conferidos. */
@@ -26,8 +26,15 @@ export function CourseReviewPanel({ review }: { review: CourseReview }) {
     if (decision === "changes" && comment.trim().length < 10) return setError("Escreva para o instrutor o que precisa ser ajustado.");
     setError(null);
     setBusy(true);
-    await decide(review.id, decision, comment);
-    router.push(`/admin/cursos?decisao=${decision === "approve" ? "publicado" : "ajustes"}`);
+    try {
+      await decide(review.id, decision, comment, review.revision, checks);
+      router.push(`/admin/cursos?decisao=${decision === "approve" ? "publicado" : "ajustes"}`);
+      router.refresh();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Não foi possível registrar a revisão.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -44,7 +51,7 @@ export function CourseReviewPanel({ review }: { review: CourseReview }) {
         <Button variant="secondary" disabled={busy} onClick={() => send("changes")}>
           Pedir ajustes
         </Button>
-        <Button disabled={busy || !all} onClick={() => send("approve")}>
+        <Button disabled={busy || !all || review.ready === false} onClick={() => send("approve")}>
           Aprovar e publicar
         </Button>
       </div>

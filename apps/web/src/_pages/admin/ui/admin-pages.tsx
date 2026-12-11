@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getAdminMetrics, getAdminOverview } from "@/entities/metric";
-import { COURSE_STATUS, getCourseReview, getPlatformCourses } from "@/entities/course";
+import { loadQuestionBank } from "@/entities/assessment";
+import { getRefundsForReview, refundLabels } from "@/entities/settlement";
+import { ReviewRefund } from "./manage-settlement";
+import { RealAdminOrderDetail, RealAdminOrders, RealAdminUsers } from "./admin-management-pages";
+import { getAdminMetrics, getAdminOverview, getCourseMetrics, metricCards, metricFilters } from "@/entities/metric";
+import { CourseMetricsPanel } from "@/widgets/course-metrics";
+import { COURSE_STATUS, getCourseReview, getPlatformCourses } from "@/entities/course-authoring";
 import { getApplication, getApplications } from "@/entities/instructor-application";
 import { getOrder, getOrders, getRefunds, ORDER_STATUS, REFUND_STATUS, type OrderStatus } from "@/entities/order";
 import { getQuestions } from "@/entities/question";
@@ -12,6 +17,7 @@ import { QuestionForm } from "@/features/question-form";
 import { ApplicationDecision } from "@/features/review-application";
 import { CourseReviewPanel } from "@/features/review-course";
 import { formatMoney } from "@/shared/lib";
+import { env } from "@/shared/config";
 import {
   ActionButton,
   Alert,
@@ -50,7 +56,8 @@ const linkAction = "font-semibold text-link no-underline hover:underline";
 
 /** T30: visão geral da plataforma. */
 export async function AdminOverviewPage() {
-  const data = await getAdminOverview();
+  const real = env.useMocks ? null : await getCourseMetrics("admin", { period: "30d" });
+  const data = real ? { month: "Últimos 30 dias", kpis: metricCards(real.totals), pendingApplications: real.pendingApplications ?? 0 } : await getAdminOverview();
   const tiles = [
     { icon: IconUsers, title: "Gestão de usuários", text: "Altere perfis e bloqueie contas.", href: "/admin/usuarios" },
     { icon: IconUsers, title: "Solicitações de instrutor", text: `${data.pendingApplications} pedidos aguardando análise.`, href: "/admin/solicitacoes" },
@@ -86,7 +93,8 @@ export async function AdminOverviewPage() {
 }
 
 /** T31. */
-export async function AdminUsersPage() {
+export async function AdminUsersPage({ searchParams }: SP) {
+  if (!env.useMocks) return <RealAdminUsers params={await searchParams} />;
   const users = await getUsers();
   return (
     <Container className="flex flex-col gap-6 py-10">
@@ -98,7 +106,7 @@ export async function AdminUsersPage() {
 
 const COURSE_TABS = [
   { href: "/admin/cursos", label: "Publicados" },
-  { href: "/admin/cursos?aba=revisao", label: "Em revisão (1)" },
+  { href: "/admin/cursos?aba=revisao", label: "Em revisão" },
   { href: "/admin/cursos?aba=despublicados", label: "Despublicados" },
 ];
 
@@ -110,10 +118,10 @@ export async function AdminCoursesPage({ searchParams }: SP<"aba" | "decisao">) 
   const shown = courses.filter((c) => c.status === status);
   return (
     <Container className="flex flex-col gap-6 py-10">
-      <PageHeader eyebrow="Cursos" title="Cursos da plataforma" subtitle="36 publicados · 5 em rascunho" />
+      <PageHeader eyebrow="Cursos" title="Cursos da plataforma" subtitle={`${courses.filter((c) => c.status === "PUBLISHED").length} publicados · ${courses.filter((c) => c.status === "REVIEW").length} em revisão`} />
       {decisao && (
         <Alert tone="success" title={decisao === "publicado" ? "Curso aprovado e publicado." : "Ajustes pedidos ao instrutor."}>
-          {decisao === "publicado" ? "Ele já aparece no catálogo." : "O instrutor recebe o comentário por e-mail e pode reenviar o curso."}
+          {decisao === "publicado" ? "Ele já aparece no catálogo." : "O comentário está disponível para o instrutor, que pode corrigir e reenviar o curso."}
         </Alert>
       )}
       <Tabs items={COURSE_TABS} active={aba ? `/admin/cursos?aba=${aba}` : "/admin/cursos"} />
@@ -138,7 +146,7 @@ export async function AdminCoursesPage({ searchParams }: SP<"aba" | "decisao">) 
               </Td>
               <Td>{c.instructor}</Td>
               <Td align="right" className="font-mono text-sm">
-                {c.students}
+                {env.useMocks ? c.students : "—"}
               </Td>
               <Td>
                 {status === "PUBLISHED" ? (
@@ -155,7 +163,7 @@ export async function AdminCoursesPage({ searchParams }: SP<"aba" | "decisao">) 
                     </ButtonLink>
                   ) : (
                     <>
-                      {c.regular && (
+                      {c.regular && status === "PUBLISHED" && (
                         <Link href={`/cursos/${c.slug}`} className={linkAction}>
                           Ver
                         </Link>
@@ -191,6 +199,31 @@ export async function AdminCourseReviewPage({ params }: Params<"id">) {
       <PageHeader eyebrow="Revisão antes de publicar" title={review.title} subtitle={`${review.instructor} · enviado para revisão em ${review.sentAt}`} />
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-5">
+          {review.draft ? (
+            <>
+              <Card className="flex flex-col gap-3 p-6">
+                <h2 className="font-semibold">Dados do curso</h2>
+                <p>{review.draft.description}</p>
+                <p className="text-sm text-muted">{review.draft.audience} · {review.draft.hours} h</p>
+                <p>{review.draft.priceCents === null ? "Preço pendente" : review.draft.priceCents === 0 ? "Gratuito" : formatMoney(review.draft.priceCents)}</p>
+              </Card>
+              {review.draft.modules.map((module) => (
+                <Card key={module.id} className="flex flex-col gap-3 p-6">
+                  <h2 className="font-semibold">{module.title}</h2>
+                  {module.lessons.map((lesson) => (
+                    <details key={lesson.id} className="border-b border-border pb-3">
+                      <summary className="cursor-pointer">{lesson.title}</summary>
+                      <p className="my-2 text-sm text-muted">{lesson.description}</p>
+                      {lesson.assetUrl && <a href={lesson.assetUrl} className="text-link underline">{lesson.assetName}</a>}
+                      {lesson.kind === "LINK" && lesson.content && <a href={lesson.content} target="_blank" rel="noreferrer" className="text-link underline">Abrir link</a>}
+                      {lesson.kind === "TEXT" && <p className="whitespace-pre-wrap">{lesson.content}</p>}
+                    </details>
+                  ))}
+                </Card>
+              ))}
+              {!review.ready && <Alert tone="warning" title="Curso incompleto.">Solicite os ajustes antes de publicar.</Alert>}
+            </>
+          ) : <>
           <Card className="px-6 py-2">
             <ul>
               {review.items.map((it) => (
@@ -208,6 +241,7 @@ export async function AdminCourseReviewPage({ params }: Params<"id">) {
           <Alert tone="warning" title={review.issue.title}>
             {review.issue.text}
           </Alert>
+          </>}
         </div>
         <CourseReviewPanel review={review} />
       </div>
@@ -223,8 +257,10 @@ const ORDER_FILTERS: { id?: string; label: string; match?: OrderStatus[] }[] = [
 ];
 
 /** T33: pedidos e pagamentos. */
-export async function AdminOrdersPage({ searchParams }: SP<"status">) {
-  const { status } = await searchParams;
+export async function AdminOrdersPage({ searchParams }: SP) {
+  const params = await searchParams;
+  if (!env.useMocks) return <RealAdminOrders params={params} />;
+  const { status } = params;
   const orders = await getOrders();
   const filter = ORDER_FILTERS.find((f) => f.id === status);
   const shown = filter?.match ? orders.filter((o) => filter.match?.includes(o.status)) : orders;
@@ -281,7 +317,9 @@ export async function AdminOrdersPage({ searchParams }: SP<"status">) {
 
 /** T33a: detalhe do pedido, com a linha do tempo do pagamento. */
 export async function AdminOrderDetailPage({ params }: Params<"id">) {
-  const order = await getOrder((await params).id);
+  const { id } = await params;
+  if (!env.useMocks) return <RealAdminOrderDetail id={id} />;
+  const order = await getOrder(id);
   if (!order) notFound();
   const paid = order.status === "PAID" || order.status === "FREE";
   const titles: Record<OrderStatus, string> = {
@@ -353,6 +391,30 @@ const REFUND_FILTERS = [
 /** T38: reembolsos. */
 export async function AdminRefundsPage({ searchParams }: SP<"tipo">) {
   const { tipo } = await searchParams;
+  if (!env.useMocks) {
+    const rows = await getRefundsForReview();
+    const shown = rows.filter((refund) => tipo === "automaticos" ? refund.automatic :
+      tipo === "analise" ? refund.status === "REQUESTED" : true);
+    return <Container className="grid gap-5 py-10">
+      <PageHeader title="Reembolsos" actions={<ButtonLink href="/admin/repasses" variant="secondary">Repasses e contas Connect</ButtonLink>} />
+      <nav className="flex gap-2" aria-label="Filtrar reembolsos">
+        <ChipLink href="/admin/reembolsos" active={!tipo}>Todos</ChipLink>
+        <ChipLink href="?tipo=analise" active={tipo === "analise"}>Em análise</ChipLink>
+        <ChipLink href="?tipo=automaticos" active={tipo === "automaticos"}>Automáticos</ChipLink>
+      </nav>
+      {shown.length === 0 && <p>Nenhum reembolso neste filtro.</p>}
+      {shown.map((refund) => <Card key={refund.id} className="grid gap-3 p-5">
+        <h2 className="font-semibold">{refund.course} · {refundLabels[refund.status]}</h2>
+        <KeyValues rows={[["Pedido", refund.orderId], ["Tipo", refund.automatic ? "Automático" : "Análise manual"],
+          ["Progresso na solicitação", `${refund.progress}%`], ["Valor", formatMoney(refund.amountCents)],
+          ...(refund.reason ? [["Motivo", { NOT_AS_DESCRIBED: "Conteúdo diferente do esperado", TECHNICAL_ISSUE: "Problema técnico", GAVE_UP: "Desistência", OTHER: "Outro motivo" }[refund.reason]] as [string, string]] : []),
+          ...(refund.details ? [["Detalhes", refund.details] as [string, string]] : []),
+          ...(refund.note ? [["Decisão", refund.note] as [string, string]] : []),
+        ]} />
+        {(refund.status === "REQUESTED" || refund.status === "FAILED") && <ReviewRefund id={refund.id} failed={refund.status === "FAILED"} />}
+      </Card>)}
+    </Container>;
+  }
   const refunds = await getRefunds();
   const shown = refunds.filter((r) =>
     tipo === "automaticos" ? r.automatic : tipo === "analise" ? r.status === "REVIEW" : tipo === "contestados" ? r.status === "DISPUTED" : true,
@@ -426,8 +488,16 @@ export async function AdminRefundsPage({ searchParams }: SP<"tipo">) {
 const PERIODS = ["30 dias", "6 meses", "12 meses"];
 
 /** T34: métricas consolidadas. */
-export async function AdminMetricsPage({ searchParams }: SP<"periodo">) {
-  const { periodo = "6 meses" } = await searchParams;
+export async function AdminMetricsPage({ searchParams }: SP<"periodo" | "curso">) {
+  const { periodo, curso } = await searchParams;
+  if (!env.useMocks) {
+    const filters = metricFilters(periodo, curso);
+    const data = await getCourseMetrics("admin", filters);
+    return <Container className="grid gap-6 py-10">
+      <PageHeader title="Métricas consolidadas" />
+      <CourseMetricsPanel data={data} filters={filters} path="/admin/metricas" admin />
+    </Container>;
+  }
   const data = await getAdminMetrics();
   return (
     <Container className="flex flex-col gap-6 py-10">
@@ -435,7 +505,7 @@ export async function AdminMetricsPage({ searchParams }: SP<"periodo">) {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
         <div className="flex gap-2" role="group" aria-label="Período">
           {PERIODS.map((p) => (
-            <ChipLink key={p} href={`?periodo=${encodeURIComponent(p)}`} active={p === periodo}>
+            <ChipLink key={p} href={`?periodo=${encodeURIComponent(p)}`} active={p === (periodo ?? "6 meses")}>
               {p}
             </ChipLink>
           ))}
@@ -466,8 +536,29 @@ export async function AdminMetricsPage({ searchParams }: SP<"periodo">) {
 }
 
 /** T35: banco de questões (admin). */
-export async function AdminQuestionsPage({ searchParams }: SP<"salva">) {
-  const { salva } = await searchParams;
+export async function AdminQuestionsPage({ searchParams }: SP<"salva" | "page">) {
+  const { salva, page: pageParam } = await searchParams;
+  if (!env.useMocks) {
+    const page = Math.min(100_000, Math.max(1, Number.parseInt(pageParam ?? "", 10) || 1));
+    const bank = await loadQuestionBank({}, page);
+    return (
+      <Container className="grid gap-5 py-10">
+        <PageHeader title="Banco de questões" subtitle={`${bank.total} questões cadastradas`}
+          actions={<ButtonLink href="/admin/questoes/nova">Nova questão</ButtonLink>} />
+        {salva && <Alert tone="success" title="Questão salva. Ela já aparece no banco dos alunos." />}
+        {bank.items.length === 0 && <p>Nenhuma questão nesta página.</p>}
+        {bank.items.map((item) => <Card key={item.id} className="grid gap-2 p-5">
+          <p className="text-sm">{item.board} · {item.discipline} · {item.year}</p>
+          <h2 className="whitespace-pre-wrap font-semibold">{item.statement}</h2>
+          <a className="underline" href={item.sourceUrl} target="_blank" rel="noreferrer">Prova oficial</a>
+        </Card>)}
+        <nav className="flex gap-3" aria-label="Páginas do banco de questões">
+          {page > 1 && <ButtonLink variant="secondary" href={`/admin/questoes?page=${page - 1}`}>Página anterior</ButtonLink>}
+          {page * 20 < bank.total && <ButtonLink variant="secondary" href={`/admin/questoes?page=${page + 1}`}>Próxima página</ButtonLink>}
+        </nav>
+      </Container>
+    );
+  }
   const questions = await getQuestions();
   return (
     <Container className="flex flex-col gap-6 py-10">
@@ -556,16 +647,18 @@ const APP_FILTERS = [
 ];
 
 /** T36: solicitações de instrutor. */
-export async function AdminApplicationsPage({ searchParams }: SP<"status" | "decisao">) {
-  const { status, decisao } = await searchParams;
-  const apps = await getApplications();
-  const shown = status ? [] : apps;
+export async function AdminApplicationsPage({ searchParams }: SP<"status" | "decisao" | "email">) {
+  const { status, decisao, email } = await searchParams;
+  const filter = status === "aprovadas" ? "APPROVED" : status === "recusadas" ? "REJECTED" : "REVIEW";
+  const shown = await getApplications(filter);
   return (
     <Container className="flex flex-col gap-6 py-10">
-      <PageHeader eyebrow="Instrutores" title="Solicitações de instrutor" subtitle={`${apps.length} em análise · prazo de resposta: 5 dias úteis`} />
+      <PageHeader eyebrow="Instrutores" title="Solicitações de instrutor" subtitle={`${shown.length} ${filter === "REVIEW" ? "em análise · prazo de resposta: 5 dias úteis" : filter === "APPROVED" ? "aprovadas" : "recusadas"}`} />
       {decisao && (
         <Alert tone="success" title={decisao === "aprovada" ? "Instrutor aprovado." : "Solicitação recusada."}>
-          {decisao === "aprovada" ? "O perfil da pessoa mudou para instrutor e ela recebeu um e-mail." : "O candidato recebe o motivo por e-mail e pode tentar de novo em 30 dias."}
+          {email === "falhou" ? "A decisão está disponível na conta do candidato. A entrega por e-mail continua pendente."
+            : decisao === "aprovada" ? "O perfil da pessoa mudou para instrutor e ela recebeu um e-mail."
+              : "O candidato recebeu o motivo por e-mail e pode tentar de novo em 30 dias."}
         </Alert>
       )}
       <div className="flex flex-wrap gap-2">
@@ -603,7 +696,7 @@ export async function AdminApplicationsPage({ searchParams }: SP<"status" | "dec
               </Td>
               <Td>
                 <ButtonLink href={`/admin/solicitacoes/${a.id}`} size="sm" variant={i === 0 ? "primary" : "secondary"}>
-                  Analisar
+                  {a.status === "REVIEW" ? "Analisar" : "Ver decisão"}
                 </ButtonLink>
               </Td>
             </tr>
@@ -611,7 +704,7 @@ export async function AdminApplicationsPage({ searchParams }: SP<"status" | "dec
           {shown.length === 0 && (
             <tr>
               <Td colSpan={6} className="py-10 text-center text-muted">
-                Nenhuma solicitação neste filtro nos últimos 30 dias.
+                Nenhuma solicitação neste filtro.
               </Td>
             </tr>
           )}
@@ -633,23 +726,33 @@ export async function AdminApplicationReviewPage({ params }: Params<"id">) {
           <Card className="flex flex-col gap-3 p-6">
             <h2 className="font-display text-xl font-bold">Experiência</h2>
             <p className="leading-relaxed text-muted">{app.experience}</p>
-            <a href={`https://${app.link}`} target="_blank" rel="noreferrer noopener" className="text-sm text-link">
+            <a href={app.link.startsWith("http://") || app.link.startsWith("https://") ? app.link : `https://${app.link}`} target="_blank" rel="noreferrer noopener" className="text-sm text-link">
               {app.link}
             </a>
           </Card>
           <Card className="flex flex-col gap-3 p-6">
             <h2 className="font-display text-xl font-bold">Aula de amostra</h2>
-            <div className="relative grid aspect-video place-items-center rounded-md bg-code-bg text-white">
-              <button type="button" aria-label="Reproduzir aula de amostra" className="grid size-14 place-items-center rounded-full bg-white/15 hover:bg-white/25">
-                <IconPlay size={28} />
-              </button>
-            </div>
+            {app.sample.url ? (
+              <video src={app.sample.url} controls preload="metadata" aria-label="Aula de amostra" className="aspect-video w-full rounded-md bg-code-bg" />
+            ) : (
+              <div className="relative grid aspect-video place-items-center rounded-md bg-code-bg text-white">
+                <button type="button" aria-label="Reproduzir aula de amostra" className="grid size-14 place-items-center rounded-full bg-white/15 hover:bg-white/25">
+                  <IconPlay size={28} />
+                </button>
+              </div>
+            )}
             <p className="text-sm text-muted">
               {app.sample.file} · {app.sample.length}
             </p>
           </Card>
         </div>
-        <ApplicationDecision applicationId={app.id} />
+        {app.status === "REVIEW" ? <ApplicationDecision applicationId={app.id} /> : (
+          <Card className="flex flex-col gap-3 p-6">
+            <h2 className="font-semibold">{app.status === "APPROVED" ? "Aprovada" : "Recusada"}</h2>
+            <p className="text-sm text-muted">{app.decidedAt}</p>
+            {app.reason && <p>{app.reason}</p>}
+          </Card>
+        )}
       </div>
     </Container>
   );

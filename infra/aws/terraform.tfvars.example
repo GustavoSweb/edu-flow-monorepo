@@ -1,0 +1,6 @@
+region                  = "us-east-1"
+ami_id                  = "ami-EXEMPLO"
+instance_type           = "t3.micro"
+operator_ipv4           = "192.0.2.10/32"
+operator_ssh_public_key = "ssh-ed25519 CHAVE_PUBLICA"
+coverage_confirmed      = false

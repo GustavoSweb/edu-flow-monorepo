@@ -1,18 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getAssessment } from "@/entities/assessment";
 import { getPracticeSession, getQuestion, getQuestions } from "@/entities/question";
 import { AnswerQuestion } from "@/features/answer-question";
+import { AssessmentPlayer } from "@/features/take-assessment";
+import { env } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import { Card, Container, Logo, ProgressBar } from "@/shared/ui";
 
 export const metadata: Metadata = { title: "Resolver questões · EduFlow" };
 
-type Props = { searchParams: Promise<{ q?: string }> };
+type Props = { searchParams: Promise<{ q?: string; sessao?: string }> };
 
 /** T17: modo foco, com a linha do bloco de 10 questões e o desempenho da sessão. */
 export async function PracticePage({ searchParams }: Props) {
-  const { q } = await searchParams;
+  const { q, sessao } = await searchParams;
+  if (!env.useMocks) {
+    if (typeof sessao !== "string") redirect("/questoes");
+    const attempt = await getAssessment(sessao);
+    if (!attempt) notFound();
+    return <AssessmentPlayer key={attempt.id} initial={attempt} />;
+  }
   const [session, all] = await Promise.all([getPracticeSession(), getQuestions()]);
   const question = await getQuestion(q ?? session.questionId);
   if (!question) notFound();

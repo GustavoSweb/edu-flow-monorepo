@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
+import type { CodeSubmissionDto } from "@eduflow/contracts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCoursePlayer, getLesson, LessonRow } from "@/entities/enrollment";
+import { getCoursePlayer, getEnrolledCourse, getEnrolledLesson, getLesson, LessonRow } from "@/entities/enrollment";
+import { env } from "@/shared/config";
+import { authenticatedHttp } from "@/shared/server-api";
 import { CodeRunner } from "@/features/code-runner";
-import { CompleteLessonButton } from "@/features/lesson-progress";
+import { CompleteLessonButton, LessonVideo } from "@/features/lesson-progress";
 import { ButtonLink, Card, IconArrowLeft, IconLink, IconPdf, IconPlay, ProgressBar } from "@/shared/ui";
 
 type Props = { params: Promise<{ slug: string; lessonId: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, lessonId } = await params;
-  const lesson = await getLesson(slug, lessonId);
+  const lesson = env.useMocks ? await getLesson(slug, lessonId) : await getEnrolledLesson(slug, lessonId);
   return { title: lesson ? `${lesson.title} · EduFlow` : "Aula não encontrada · EduFlow" };
 }
 
@@ -45,6 +48,33 @@ function VideoPlayer({ length }: { length: string }) {
 
 /** T13: aula em vídeo ou prática de código, com a trilha do módulo ao lado. */
 export async function LessonPage({ params }: Props) {
+  if (!env.useMocks) {
+    const { slug, lessonId } = await params;
+    const [lesson, course] = await Promise.all([getEnrolledLesson(slug, lessonId), getEnrolledCourse(slug)]);
+    if (!lesson || !course) notFound();
+    const lessons = course.modules.flatMap((module) => module.lessons);
+    const current = lessons.findIndex(({ id }) => id === lessonId);
+    const next = current < 0 ? undefined : lessons[current + 1];
+    const hasVideo = lesson.kind === "VIDEO" && lesson.assetUrl;
+    const endpoint = `/me/enrollments/${encodeURIComponent(slug)}/lessons/${lessonId}/submissions`;
+    const submissions = lesson.practice ? await authenticatedHttp<CodeSubmissionDto[]>(endpoint) : [];
+    return (
+      <main className="mx-auto flex max-w-4xl flex-col gap-5 px-6 py-10">
+        <ButtonLink href={`/meus-cursos/${slug}`} variant="secondary" className="self-start">Voltar ao curso</ButtonLink>
+        <h1 className="font-display text-3xl font-bold">{lesson.title}</h1>
+        <p className="text-sm text-muted" aria-live="polite">{course.progress.percent}% do curso concluído</p>
+        {lesson.description && <p className="whitespace-pre-wrap text-muted">{lesson.description}</p>}
+        {lesson.kind === "TEXT" && <p className="whitespace-pre-wrap">{lesson.content}</p>}
+        {lesson.kind === "LINK" && <a href={lesson.content} target="_blank" rel="noreferrer" className="text-link underline">Abrir material da aula</a>}
+        {lesson.kind === "PDF" && lesson.assetUrl && <a href={lesson.assetUrl} target="_blank" rel="noreferrer" className="text-link underline">{lesson.assetName ?? "Abrir PDF"}</a>}
+        {lesson.practice && <CodeRunner key={`practice-${lessonId}`} exercise={lesson.practice} endpoint={endpoint} history={submissions} />}
+        {hasVideo
+          ? <LessonVideo key={lessonId} title={lesson.title} url={hasVideo} allowDownload={lesson.allowDownload} slug={slug} lessonId={lessonId} initiallyDone={lesson.completed} />
+          : <CompleteLessonButton key={lessonId} slug={slug} lessonId={lessonId} initiallyDone={lesson.completed} />}
+        {next && <ButtonLink href={`/meus-cursos/${slug}/aula/${next.id}`} variant="secondary" className="self-start">Próxima aula</ButtonLink>}
+      </main>
+    );
+  }
   const { slug, lessonId } = await params;
   const [lesson, player] = await Promise.all([getLesson(slug, lessonId), getCoursePlayer(slug)]);
   if (!lesson || !player) notFound();
@@ -106,7 +136,8 @@ export async function LessonPage({ params }: Props) {
                 </p>
               ))}
             </div>
-            <CodeRunner file={lesson.practice.file} runtime={lesson.practice.runtime} starter={lesson.practice.starter} tests={lesson.practice.tests} />
+            <CodeRunner file={lesson.practice.file} exercise={{ starter: lesson.practice.starter,
+              tests: [{ name: "Inverte a palavra edital", stdin: "", expectedOutput: "latide" }] }} />
           </>
         ) : (
           <>

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { CatalogQuerySchema } from "@eduflow/contracts";
 import { getCourses } from "@/entities/course";
 import { CodeBlock } from "@/entities/question";
+import { env } from "@/shared/config";
 import { cn } from "@/shared/lib";
 import { ButtonLink, Container, IconBook, IconCertificate, IconChart, IconClock, IconQuestion, IconSearch, IconTile, Ponto, inputClass } from "@/shared/ui";
 import { SiteFooter } from "@/widgets/site-footer";
@@ -85,6 +87,7 @@ function AnswerSheet() {
 }
 
 export async function HomePage() {
+  if (!env.useMocks) await connection();
   const { items } = await getCourses(CatalogQuerySchema.parse({}));
   return (
     <>

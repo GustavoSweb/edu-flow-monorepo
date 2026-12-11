@@ -1,27 +1,49 @@
 "use client";
 
+import type { CouponDto } from "@eduflow/contracts";
 import { useState, type FormEvent } from "react";
-import type { Coupon } from "@/entities/course";
+import type { Coupon } from "@/entities/course-authoring";
 import { cn } from "@/shared/lib";
+import { http } from "@/shared/api";
 import { Button, IconPlus, StatusPill, inputClass } from "@/shared/ui";
 
 /** Tabela de cupons com criação inline (T25 e /instrutor/cupons). */
-export function CouponManager({ initial }: { initial: Coupon[] }) {
+export function CouponManager({ initial, courseId }: { initial: Coupon[]; courseId?: string }) {
   const [coupons, setCoupons] = useState(initial);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const onAdd = (e: FormEvent<HTMLFormElement>) => {
+  const onAdd = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (busy) return;
     const data = new FormData(e.currentTarget);
     const code = String(data.get("code") ?? "").trim().toUpperCase();
     const pct = Number(data.get("pct"));
     if (!/^[A-Z0-9]{4,16}$/.test(code)) return setError("Use de 4 a 16 letras ou números, sem espaços.");
     if (!(pct >= 1 && pct <= 100)) return setError("O desconto vai de 1% a 100%.");
     if (coupons.some((c) => c.code === code)) return setError("Já existe um cupom com esse código.");
-    setCoupons((cs) => [{ code, discount: `${pct}%`, uses: `0/${data.get("limit") || "∞"}`, validUntil: String(data.get("until") || "Sem prazo"), active: true }, ...cs]);
-    setAdding(false);
+    const limit = Number(data.get("limit")) || undefined;
+    const until = String(data.get("until") || "");
     setError(null);
+    setBusy(true);
+    try {
+      const coupon = courseId ? await http<CouponDto>(`/instructor/courses/${courseId}/coupons`, {
+        method: "POST", body: JSON.stringify({
+          code, percent: pct, maxUses: limit,
+          expiresAt: until ? new Date(`${until}T23:59:59-03:00`).toISOString() : undefined,
+        }),
+      }) : null;
+      const validUntil = coupon?.expiresAt
+        ? new Date(coupon.expiresAt).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })
+        : until || "Sem prazo";
+      setCoupons((cs) => [{ code, discount: `${pct}%`, uses: `0/${limit ?? "∞"}`, validUntil, active: true }, ...cs]);
+      setAdding(false);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Não foi possível criar o cupom.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -40,7 +62,7 @@ export function CouponManager({ initial }: { initial: Coupon[] }) {
             { name: "code", label: "Código", placeholder: "EDITAL30" },
             { name: "pct", label: "Desconto (%)", placeholder: "30", type: "number" },
             { name: "limit", label: "Limite de usos", placeholder: "100", type: "number" },
-            { name: "until", label: "Validade", placeholder: "31/12/2026" },
+            { name: "until", label: "Validade", placeholder: "31/12/2026", type: courseId ? "date" : "text" },
           ].map((f) => (
             <label key={f.name} className="flex flex-col gap-1 text-sm font-semibold">
               {f.label}
@@ -48,7 +70,7 @@ export function CouponManager({ initial }: { initial: Coupon[] }) {
             </label>
           ))}
           <div className="flex items-end gap-2">
-            <Button type="submit" size="sm">
+            <Button type="submit" size="sm" disabled={busy}>
               Criar
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
@@ -88,7 +110,7 @@ export function CouponManager({ initial }: { initial: Coupon[] }) {
           </tbody>
         </table>
       </div>
-      <p className="text-sm text-muted">Um cupom nunca deixa o preço abaixo de R$ 0,00 — use “Curso gratuito” para liberar sem cobrança.</p>
+      <p className="text-sm text-muted">Um cupom de 100% libera a matrícula sem cobrança.</p>
     </div>
   );
 }

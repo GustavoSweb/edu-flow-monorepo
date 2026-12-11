@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getMyApplication } from "@/entities/instructor-application";
 import { ApplyInstructorForm } from "@/features/apply-instructor";
+import { env } from "@/shared/config";
 import { Card, Container, PageHeader } from "@/shared/ui";
 
 export const metadata: Metadata = { title: "Quero ser instrutor · EduFlow" };
@@ -7,11 +10,17 @@ export const metadata: Metadata = { title: "Quero ser instrutor · EduFlow" };
 const CRITERIA = [
   { title: "Experiência comprovável na área", meta: "aprovação, docência ou formação" },
   { title: "Qualidade da aula de amostra", meta: "áudio, imagem e didática" },
-  { title: "Aceite dos termos", meta: "comissão e repasse após 7 dias" },
+  { title: "Aceite dos termos", meta: "comissão e repasse após 8 dias" },
 ];
 
 /** T40. */
-export function BecomeInstructorPage() {
+export async function BecomeInstructorPage() {
+  if (!env.useMocks) {
+    const application = await getMyApplication();
+    if (application && (application.status !== "REJECTED" || (application.retryAt && new Date(application.retryAt) > new Date()))) {
+      redirect("/quero-ser-instrutor/status");
+    }
+  }
   return (
     <Container className="flex flex-col gap-6 py-10">
       <PageHeader eyebrow="Para instrutores" title="Quero ser instrutor" subtitle="Conte sua experiência. Nossa equipe analisa cada pedido em até 5 dias úteis." />

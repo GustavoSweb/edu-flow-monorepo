@@ -1,3 +1,4 @@
+import type { CourseReviewDto } from "@eduflow/contracts";
 import type { Tone } from "@/shared/ui";
 
 export type CourseStatus = "PUBLISHED" | "REVIEW" | "DRAFT" | "UNPUBLISHED";
@@ -21,7 +22,7 @@ export type InstructorCourse = {
 
 export type PlatformCourse = { id: string; slug: string; title: string; meta: string; instructor: string; students: number; regular: boolean; status: CourseStatus };
 
-export type DraftLesson = { id: string; title: string; kind: "video" | "pdf" | "questions" | "code"; length: string };
+export type DraftLesson = { id: string; title: string; kind: "video" | "pdf" | "questions" | "code" | "text" | "link"; length: string; configured?: boolean };
 export type DraftModule = { id: string; title: string; lessons: DraftLesson[] };
 export type Coupon = { code: string; discount: string; uses: string; validUntil: string; active: boolean };
 
@@ -30,10 +31,15 @@ export type CourseDraft = {
   title: string;
   subtitle: string;
   description: string;
+  audience?: string;
+  revision?: number;
+  reviewComment?: string | null;
+  status?: CourseStatus;
   area: string;
   examBoard: string;
   hours: string;
-  priceCents: number;
+  priceCents: number | null;
+  monthlyPriceCents?: number | null;
   installments: number;
   modules: DraftModule[];
   coupons: Coupon[];
@@ -42,6 +48,9 @@ export type CourseDraft = {
 export type CourseReview = {
   id: string;
   title: string;
+  revision?: number;
+  ready?: boolean;
+  draft?: CourseReviewDto;
   instructor: string;
   sentAt: string;
   items: { title: string; meta: string; ok: boolean }[];

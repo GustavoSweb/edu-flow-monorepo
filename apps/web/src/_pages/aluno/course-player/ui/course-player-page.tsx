@@ -1,18 +1,47 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCoursePlayer, LessonRow } from "@/entities/enrollment";
+import { getCoursePlayer, getEnrolledCourse, LessonRow } from "@/entities/enrollment";
+import { env } from "@/shared/config";
 import { ButtonLink, Card, Container, FlowLine, IconCertificate, IconPdf, IconPlay, IconTile, PageHeader, ProgressBar } from "@/shared/ui";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const course = await getCoursePlayer((await params).slug);
+  const { slug } = await params;
+  const course = env.useMocks ? await getCoursePlayer(slug) : await getEnrolledCourse(slug);
   return { title: course ? `${course.title} · Meus cursos` : "Curso não encontrado · EduFlow" };
 }
 
 /** T12: página do curso matriculado, com módulos e aulas. */
 export async function CoursePlayerPage({ params }: Props) {
+  if (!env.useMocks) {
+    const { slug } = await params;
+    const course = await getEnrolledCourse(slug);
+    if (!course) notFound();
+    return (
+      <Container className="flex flex-col gap-5 py-10">
+        <PageHeader title={course.title} subtitle={`Acesso até ${new Date(course.accessUntil).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}`} />
+        <Card className="flex flex-col gap-3 p-5">
+          <ProgressBar value={course.progress.percent} label="Progresso do curso" />
+          <p className="text-sm text-muted">{course.progress.completed} de {course.progress.total} aulas concluídas · {course.progress.percent}%</p>
+          {course.progress.certificate && <ButtonLink href="/certificados" size="sm" className="self-start">{course.progress.certificate === "ISSUED" ? "Ver certificado" : "Acompanhar emissão"}</ButtonLink>}
+        </Card>
+        {course.modules.map((module) => (
+          <Card className="flex flex-col gap-3 p-5" key={module.id}>
+            <h2 className="text-lg font-semibold">{module.title}</h2>
+            <ul className="flex flex-col gap-2">
+              {module.lessons.map((lesson) => (
+                <li key={lesson.id}>
+                  <ButtonLink size="sm" variant="secondary" href={`/meus-cursos/${slug}/aula/${lesson.id}`}>{lesson.title}{lesson.completed ? " · Concluída" : ""}</ButtonLink>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ))}
+      </Container>
+    );
+  }
   const course = await getCoursePlayer((await params).slug);
   if (!course) notFound();
 

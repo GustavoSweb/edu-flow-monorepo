@@ -1,0 +1,10 @@
+region                    = "REGIAO-PRINCIPAL"
+tenancy_ocid              = "ocid1.tenancy.oc1..EXEMPLO"
+compartment_ocid          = "ocid1.compartment.oc1..EXEMPLO"
+availability_domain       = "DOMINIO-CONFIRMADO"
+ubuntu_arm64_image_ocid   = "ocid1.image.oc1..EXEMPLO"
+operator_ipv4             = "192.0.2.10/32"
+operator_ssh_public_key   = "ssh-ed25519 CHAVE_PUBLICA"
+ocpus                     = 2
+memory_gb                 = 12
+always_free_confirmed     = false

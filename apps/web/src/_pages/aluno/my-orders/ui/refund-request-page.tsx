@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getBuyerOrder } from "@/entities/checkout-order";
+import { getRefund } from "@/entities/settlement";
 import { getMyOrder } from "@/entities/order";
 import { RequestRefundForm } from "@/features/request-refund";
 import { formatMoney } from "@/shared/lib";
+import { env } from "@/shared/config";
 import { Alert, ButtonLink, Card, Container, KeyValues } from "@/shared/ui";
 
 export const metadata: Metadata = { title: "Pedir reembolso · EduFlow" };
@@ -11,7 +14,21 @@ type Props = { params: Promise<{ id: string }> };
 
 /** T19a: pedir reembolso. */
 export async function RefundRequestPage({ params }: Props) {
-  const order = await getMyOrder((await params).id);
+  const { id } = await params;
+  if (!env.useMocks) {
+    const order = await getBuyerOrder(id);
+    if (!order) notFound();
+    if (await getRefund(id)) redirect(`/pedidos/${id}/reembolso/confirmado`);
+    return <Container className="py-12"><Card className="mx-auto grid max-w-[640px] gap-6 p-8">
+      <h1 className="font-display text-3xl font-bold">Pedir reembolso</h1>
+      <KeyValues rows={[["Curso", order.courseTitle], ["Valor a devolver", formatMoney(order.totalCents)]]} />
+      {order.status === "PAID" ? <>
+        <p>Em até sete dias após o pagamento e com menos de 30% do curso concluído, o estorno é automático. Nos demais casos, o pedido vai para análise.</p>
+        <RequestRefundForm orderId={id} />
+      </> : <Alert tone="warning" title="Este pedido não tem um pagamento reembolsável." />}
+    </Card></Container>;
+  }
+  const order = await getMyOrder(id);
   if (!order) notFound();
 
   return (

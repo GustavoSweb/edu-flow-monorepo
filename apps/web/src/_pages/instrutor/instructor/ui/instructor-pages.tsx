@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getInstructorHome, getInstructorResults } from "@/entities/metric";
-import { COURSE_STATUS, getInstructorCoupons, getInstructorCourses } from "@/entities/course";
+import { getCourseMetrics, getInstructorHome, getInstructorResults, metricCards, metricFilters } from "@/entities/metric";
+import { getPayouts } from "@/entities/settlement";
+import { PayoutList } from "@/widgets/payout-list";
+import { CourseMetricsPanel, RecentCourseSales } from "@/widgets/course-metrics";
+import { COURSE_STATUS, getInstructorCoupons, getInstructorCourses } from "@/entities/course-authoring";
+import { env } from "@/shared/config";
 import { requireSession } from "@/entities/session";
 import { CouponManager } from "@/features/edit-course";
 import { cn, formatMoney } from "@/shared/lib";
@@ -32,12 +36,17 @@ const SALE_STATUS = { PAID: { label: "Pix", tone: "success" }, PENDING: { label:
 
 /** T20: painel do instrutor. */
 export async function InstructorHomePage() {
-  const [user, data] = await Promise.all([requireSession(), getInstructorHome()]);
+  const [user, real, mock] = await Promise.all([
+    requireSession(),
+    env.useMocks ? null : getCourseMetrics("instructor", { period: "30d" }),
+    env.useMocks ? getInstructorHome() : null,
+  ]);
+  const cards = real ? metricCards(real.totals) : mock?.kpis ?? [];
   return (
     <Container className="flex flex-col gap-8 py-10">
       <PageHeader eyebrow="Painel do instrutor" title={`Olá, ${user.firstName}.`} subtitle="Resumo dos seus cursos nos últimos 30 dias." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {data.kpis.map((k) => (
+        {cards.map((k) => (
           <StatCard key={k.label} {...k} />
         ))}
       </div>
@@ -58,7 +67,8 @@ export async function InstructorHomePage() {
           </Card>
         ))}
       </div>
-      <section aria-labelledby="vendas" className="flex flex-col gap-4">
+      {real && <RecentCourseSales sales={real.recentSales} />}
+      {mock && <section aria-labelledby="vendas" className="flex flex-col gap-4">
         <h2 id="vendas" className="font-display text-2xl font-bold">
           Vendas recentes
         </h2>
@@ -73,7 +83,7 @@ export async function InstructorHomePage() {
             </tr>
           </thead>
           <tbody>
-            {data.recentSales.map((s) => (
+            {mock.recentSales.map((s) => (
               <tr key={s.student}>
                 <Td className="font-semibold">{s.student}</Td>
                 <Td>{s.course}</Td>
@@ -88,7 +98,7 @@ export async function InstructorHomePage() {
             ))}
           </tbody>
         </DataTable>
-      </section>
+      </section>}
     </Container>
   );
 }
@@ -112,7 +122,7 @@ export async function InstructorCoursesPage({ searchParams }: { searchParams: Pr
       <PageHeader
         eyebrow="Cursos"
         title="Meus cursos"
-        subtitle={`${published} publicados · ${courses.length - published} em revisão`}
+        subtitle={`${published} publicados · ${courses.filter((course) => course.status === "REVIEW").length} em revisão`}
         actions={
           <ButtonLink href="/instrutor/cursos/novo">
             <IconPlus size={18} /> Novo curso
@@ -121,7 +131,7 @@ export async function InstructorCoursesPage({ searchParams }: { searchParams: Pr
       />
       {enviado && (
         <Alert tone="success" title="Curso enviado para revisão.">
-          A equipe responde em até 3 dias úteis. Você recebe o resultado por e-mail.
+          Acompanhe a decisão e os pedidos de ajuste na lista de cursos.
         </Alert>
       )}
       <Tabs items={TABS} active={active} />
@@ -177,7 +187,7 @@ export async function InstructorCoursesPage({ searchParams }: { searchParams: Pr
                     </Link>
                   </span>
                 ) : (
-                  <Link href={`/instrutor/cursos/${c.id}/estrutura`} className="font-semibold text-link no-underline hover:underline">
+                  <Link href={`/instrutor/cursos/${c.id}/dados`} className="font-semibold text-link no-underline hover:underline">
                     Continuar edição
                   </Link>
                 )}
@@ -194,8 +204,20 @@ const PERIODS = ["7 dias", "6 meses", "12 meses"];
 const DOT = ["bg-chart-1", "bg-chart-2", "bg-chart-3"];
 
 /** T27: resultados do instrutor com gráficos. */
-export async function InstructorResultsPage({ searchParams }: { searchParams: Promise<{ periodo?: string }> }) {
-  const { periodo = "6 meses" } = await searchParams;
+export async function InstructorResultsPage({ searchParams }: { searchParams: Promise<{ periodo?: string; curso?: string }> }) {
+  const { periodo, curso } = await searchParams;
+  if (!env.useMocks) {
+    const filters = metricFilters(periodo, curso);
+    const [data, payouts] = await Promise.all([getCourseMetrics("instructor", filters), getPayouts()]);
+    return <Container className="grid gap-6 py-10">
+      <PageHeader title="Resultados" subtitle="Vendas e aprendizagem dos seus cursos." />
+      <CourseMetricsPanel data={data} filters={filters} path="/instrutor/resultados" />
+      <section className="grid gap-3">
+        <h2 className="font-display text-2xl font-bold">Histórico de repasses</h2>
+        <PayoutList payouts={payouts} />
+      </section>
+    </Container>;
+  }
   const [data, courses] = await Promise.all([getInstructorResults(), getInstructorCourses()]);
   return (
     <Container className="flex flex-col gap-6 py-10">
@@ -206,7 +228,7 @@ export async function InstructorResultsPage({ searchParams }: { searchParams: Pr
         actions={
           <div className="flex gap-2" role="group" aria-label="Período">
             {PERIODS.map((p) => (
-              <ChipLink key={p} href={`?periodo=${encodeURIComponent(p)}`} active={p === periodo}>
+              <ChipLink key={p} href={`?periodo=${encodeURIComponent(p)}`} active={p === (periodo ?? "6 meses")}>
                 {p}
               </ChipLink>
             ))}
@@ -283,6 +305,21 @@ export async function InstructorResultsPage({ searchParams }: { searchParams: Pr
 
 /** Cupons de todos os cursos do instrutor. */
 export async function InstructorCouponsPage() {
+  if (!env.useMocks) {
+    const courses = await getInstructorCourses();
+    return (
+      <Container className="flex flex-col gap-6 py-10">
+        <PageHeader title="Cupons" subtitle="Escolha o curso em que o desconto será aplicado." />
+        {courses.length === 0 && <p>Crie um curso para cadastrar cupons.</p>}
+        {courses.map((course) => (
+          <Card key={course.id} className="flex items-center justify-between gap-3 p-5">
+            <p className="font-semibold">{course.title}</p>
+            <ButtonLink href={`/instrutor/cursos/${course.id}/preco`} size="sm">Gerenciar cupons</ButtonLink>
+          </Card>
+        ))}
+      </Container>
+    );
+  }
   const coupons = await getInstructorCoupons();
   return (
     <Container className="flex flex-col gap-6 py-10">

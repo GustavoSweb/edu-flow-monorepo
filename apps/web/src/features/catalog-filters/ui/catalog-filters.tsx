@@ -23,7 +23,10 @@ function useCatalogUrl() {
   const pathname = usePathname();
   const params = useSearchParams();
   const [pending, startTransition] = useTransition();
-  const push = (next: URLSearchParams) => startTransition(() => router.replace(`${pathname}?${next.toString()}`, { scroll: false }));
+  const push = (next: URLSearchParams) => {
+    next.delete("page");
+    startTransition(() => router.replace(`${pathname}?${next.toString()}`, { scroll: false }));
+  };
   return { params, pending, push };
 }
 

@@ -26,6 +26,7 @@ function make(paths: ReactNode, displayName: string) {
 }
 
 /** Ícones de traço usados nas telas (mesmo desenho do protótipo). */
+export const IconBell = make(<path d="M18 8a6 6 0 0 0-12 0v5l-2 3h16l-2-3zM10 20a2 2 0 0 0 4 0" />, "IconBell");
 export const IconPlay = make(<path d="M7 4.5v15l12-7.5z" />, "IconPlay");
 export const IconPdf = make(
   <>

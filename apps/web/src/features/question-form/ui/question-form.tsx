@@ -1,12 +1,12 @@
 "use client";
 
-import { EXAM_BOARDS } from "@eduflow/contracts";
+import { EXAM_BOARDS, QuestionCreateSchema } from "@eduflow/contracts";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { delay, http } from "@/shared/api";
 import { env } from "@/shared/config";
 import { cn } from "@/shared/lib";
-import { Alert, Button, ButtonLink, Card, PageHeader, SelectField, TextareaField } from "@/shared/ui";
+import { Alert, Button, ButtonLink, Card, PageHeader, SelectField, TextareaField, TextField } from "@/shared/ui";
 
 const LETTERS = ["A", "B", "C", "D", "E"] as const;
 const SAMPLE = [
@@ -19,14 +19,14 @@ const SAMPLE = [
 
 async function save(body: unknown) {
   if (env.useMocks) return delay(500);
-  await http("/admin/questions", { method: "POST", body: JSON.stringify(body) });
+  await http("/questions", { method: "POST", body: JSON.stringify(body) });
 }
 
 /** T35a: cadastro de questão de prova pública, com gabarito marcado e comentário. */
-export function QuestionForm() {
+export function QuestionForm({ returnHref = "/admin/questoes" }: { returnHref?: string }) {
   const router = useRouter();
-  const [options, setOptions] = useState<string[]>(SAMPLE);
-  const [correct, setCorrect] = useState<(typeof LETTERS)[number]>("C");
+  const [options, setOptions] = useState<string[]>(env.useMocks ? SAMPLE : LETTERS.map(() => ""));
+  const [correct, setCorrect] = useState<(typeof LETTERS)[number] | null>(env.useMocks ? "C" : null);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -37,11 +37,27 @@ export function QuestionForm() {
     if ((data.statement ?? "").trim().length < 10) errs.push("Escreva o enunciado.");
     if (options.some((o) => !o.trim())) errs.push("Preencha as cinco alternativas.");
     if ((data.comment ?? "").trim().length < 10) errs.push("Escreva o comentário que aparece depois da resposta.");
-    setErrors(errs);
+    if (!correct) errs.push("Marque a alternativa correta.");
+    const result = QuestionCreateSchema.safeParse({ ...data, options, correctIndex: correct ? LETTERS.indexOf(correct) : -1, explanation: data.comment });
+    if (!env.useMocks && !result.success && errs.length === 0) {
+      const messages: Record<string, string> = {
+        board: "Informe a banca.", organ: "Informe o órgão.", discipline: "Informe a disciplina.",
+        sourceUrl: "Informe um link válido para a prova oficial.", year: "Informe o ano da prova.",
+      };
+      for (const issue of result.error.issues) errs.push(messages[String(issue.path[0])] ?? (issue.path.length ? "Revise o tamanho dos campos." : issue.message));
+    }
+    setErrors([...new Set(errs)]);
     if (errs.length) return;
     setBusy(true);
-    await save({ ...data, options, correct });
-    router.push("/admin/questoes?salva=1");
+    try {
+      await save(result.data);
+      router.push(`${returnHref}?salva=1`);
+      router.refresh();
+    } catch (error) {
+      setErrors([error instanceof Error ? error.message : "Não foi possível salvar a questão."]);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -51,7 +67,7 @@ export function QuestionForm() {
         title="Cadastrar questão"
         actions={
           <>
-            <ButtonLink href="/admin/questoes" variant="secondary">
+            <ButtonLink href={returnHref} variant="secondary">
               Cancelar
             </ButtonLink>
             <Button type="submit" disabled={busy}>
@@ -71,7 +87,8 @@ export function QuestionForm() {
       )}
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_360px]">
         <Card className="flex flex-col gap-5 p-6 sm:p-7">
-          <TextareaField label="Enunciado" name="statement" rows={3} defaultValue="Assinale a alternativa em que a concordância verbal está de acordo com a norma-padrão." />
+          <TextareaField label="Enunciado" name="statement" rows={3} maxLength={8000} defaultValue={env.useMocks ? "Assinale a alternativa em que a concordância verbal está de acordo com a norma-padrão." : ""} />
+          {!env.useMocks && <TextareaField label="Trecho de código (opcional)" name="code" rows={3} maxLength={8000} />}
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-2 text-sm font-semibold">Alternativas · marque a correta</legend>
             {LETTERS.map((l, i) => {
@@ -93,6 +110,7 @@ export function QuestionForm() {
                   <input
                     id={`alt-${l}`}
                     value={options[i]}
+                    maxLength={2000}
                     onChange={(e) => setOptions((os) => os.map((o, j) => (j === i ? e.target.value : o)))}
                     className="flex-1 bg-transparent py-1.5 text-[15px] outline-none"
                   />
@@ -105,12 +123,22 @@ export function QuestionForm() {
             label="Comentário (aparece após responder)"
             name="comment"
             rows={3}
-            defaultValue="“Haver” no sentido de existir é impessoal; “existir” concorda com o sujeito. Por isso, a C está correta."
+            maxLength={6000}
+            defaultValue={env.useMocks ? "“Haver” no sentido de existir é impessoal; “existir” concorda com o sujeito. Por isso, a C está correta." : ""}
           />
         </Card>
         <div className="flex flex-col gap-5">
           <Card className="flex flex-col gap-4 p-6">
             <h2 className="font-semibold">Classificação</h2>
+            {!env.useMocks ? <>
+              <TextField label="Banca" name="board" maxLength={60} required />
+              <TextField label="Órgão" name="organ" maxLength={80} required />
+              <TextField label="Cargo" name="role" maxLength={120} />
+              <TextField label="Disciplina" name="discipline" maxLength={80} required />
+              <TextField label="Assunto" name="topic" maxLength={120} />
+              <TextField label="Ano" name="year" type="number" min={1900} max={2100} required />
+              <TextField label="Link da prova oficial" name="sourceUrl" type="url" required />
+            </> : <>
             <SelectField label="Banca" name="board" defaultValue="Vunesp">
               {EXAM_BOARDS.map((b) => (
                 <option key={b}>{b}</option>
@@ -141,6 +169,7 @@ export function QuestionForm() {
                 <option key={y}>{y}</option>
               ))}
             </SelectField>
+            </>}
           </Card>
           <Alert tone="info" title="Fonte pública">
             Use apenas questões de provas oficiais já publicadas pelos órgãos (restrição 1.8.2 do projeto).

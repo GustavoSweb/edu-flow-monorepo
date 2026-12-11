@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getBuyerOrder } from "@/entities/checkout-order";
 import { getCourseBySlug } from "@/entities/course";
 import { requireSession } from "@/entities/session";
+import { OrderStatus } from "@/features/checkout-payment";
+import { env } from "@/shared/config";
 import { formatPrice } from "@/shared/lib";
 import { ButtonLink, Card, Container, IconCheck, KeyValues, ResultIcon, Stepper } from "@/shared/ui";
 import { CheckoutHeader } from "./checkout-header";
@@ -13,6 +16,21 @@ type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ pedido
 /** T11: matrícula confirmada. Acesso por 12 meses a partir de hoje. */
 export async function OrderConfirmedPage({ params, searchParams }: Props) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  if (!env.useMocks) {
+    const order = sp.pedido ? await getBuyerOrder(sp.pedido) : null;
+    if (!order || order.courseSlug !== slug) notFound();
+    return (
+      <>
+        <CheckoutHeader />
+        <main id="conteudo">
+          <Container className="flex max-w-2xl flex-col gap-6 py-8">
+            <Stepper steps={["Conta", "Pagamento", "Confirmação"]} current={2} />
+            <Card className="p-6"><OrderStatus initial={order} /></Card>
+          </Container>
+        </main>
+      </>
+    );
+  }
   const [course, user] = await Promise.all([getCourseBySlug(slug), requireSession()]);
   if (!course) notFound();
 

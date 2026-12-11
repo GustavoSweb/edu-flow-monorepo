@@ -1,0 +1,14 @@
+{$API_DOMAIN} {
+    handle /api/docs* {
+        respond 404
+    }
+    reverse_proxy api:3333
+}
+
+{$STORAGE_DOMAIN} {
+    @bucket path /eduflow-private /eduflow-private/*
+    handle @bucket {
+        reverse_proxy minio:9000
+    }
+    respond 404
+}

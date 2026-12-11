@@ -35,7 +35,7 @@ export async function CertificatePage({ params }: Props) {
               <p className="max-w-2xl border-b border-border-strong pb-3 font-display text-4xl font-bold">{cert.student}</p>
               <p className="max-w-3xl text-lg leading-relaxed">
                 concluiu <strong>100%</strong> do curso <strong>{cert.course}</strong>, com carga horária de <strong>{cert.hours} horas</strong>
-                , incluindo {cert.questions} questões{cert.practices ? ` e ${cert.practices} práticas de código` : ""}, em <strong>{cert.date}</strong>.
+                {cert.questions ? `, incluindo ${cert.questions} questões${cert.practices ? ` e ${cert.practices} práticas de código` : ""}` : ""}, em <strong>{cert.date}</strong>.
               </p>
             </div>
             <div className="mx-auto w-full max-w-xl">
@@ -56,7 +56,7 @@ export async function CertificatePage({ params }: Props) {
               <div className="text-right text-sm">
                 <p className="text-muted">Código de verificação</p>
                 <p className="font-mono font-bold tracking-[0.06em]">{cert.code}</p>
-                <p className="text-muted">Confira em eduflow.dev.br/certificado</p>
+                <p className="text-muted">Certificado verificado pelo EduFlow</p>
               </div>
             </div>
             <p className="text-center text-[11px] text-muted">

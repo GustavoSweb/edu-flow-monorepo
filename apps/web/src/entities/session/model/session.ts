@@ -2,10 +2,10 @@ import type { Role, SessionUser } from "@eduflow/contracts";
 
 /**
  * Cookie lido pelo proxy para decidir o acesso por perfil.
- * Com a API real, o NestJS grava um JWT httpOnly e o proxy lê o perfil das claims;
- * no modo de dados de exemplo o valor do cookie é o próprio perfil.
+ * A API valida o JWT da sessão real. No modo de exemplo, o cookie contém o perfil.
  */
-export const SESSION_COOKIE = "ef_session";
+export { SESSION_COOKIE } from "@/shared/config";
+export const REFRESH_COOKIE = "ef_refresh";
 
 export type AppUser = SessionUser & { initials: string; firstName: string };
 
@@ -28,11 +28,14 @@ export function homeFor(role: Role) {
 export const PROTECTED: { prefix: string; roles: Role[] }[] = [
   { prefix: "/admin", roles: ["ADMIN"] },
   { prefix: "/instrutor", roles: ["INSTRUCTOR", "ADMIN"] },
+  { prefix: "/minha-conta", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
+  { prefix: "/notificacoes", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
   { prefix: "/meus-cursos", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
   { prefix: "/questoes", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
   { prefix: "/desempenho", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
   { prefix: "/certificados", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
   { prefix: "/pedidos", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
+  { prefix: "/quero-ser-instrutor/status", roles: ["STUDENT", "INSTRUCTOR"] },
   { prefix: "/quero-ser-instrutor", roles: ["STUDENT"] },
   { prefix: "/checkout", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
 ];

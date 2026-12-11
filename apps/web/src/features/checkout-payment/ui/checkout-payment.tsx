@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { delay, http } from "@/shared/api";
+import { delay } from "@/shared/api";
 import { env } from "@/shared/config";
 import { cn, formatPrice } from "@/shared/lib";
 import { Alert, Button, SelectField, TextField } from "@/shared/ui";
@@ -24,17 +24,13 @@ function useCountdown(seconds: number) {
   return `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
 }
 
-async function payWithCard(input: { courseSlug: string; number: string; coupon?: string; installments: number }) {
-  if (env.useMocks) {
-    await delay(900);
-    if (input.number.replace(/\s/g, "") === DECLINED_CARD) throw new Error("declined");
-    return { orderId: "EF-10429" };
-  }
-  // Na API real o cartão é tokenizado pelo Payment Element da Stripe; o número nunca passa pelo nosso servidor.
-  return http<{ orderId: string }>("/checkout/card", { method: "POST", body: JSON.stringify(input) });
+async function payWithCard(number: string) {
+  await delay(900);
+  if (number.replace(/\s/g, "") === DECLINED_CARD) throw new Error("declined");
+  return { orderId: "EF-10429" };
 }
 
-export function CheckoutPayment({ courseSlug, totalCents, coupon }: { courseSlug: string; totalCents: number; coupon?: string }) {
+export function CheckoutPayment({ courseSlug, totalCents }: { courseSlug: string; totalCents: number }) {
   const router = useRouter();
   const [method, setMethod] = useState<Method>("pix");
   const [status, setStatus] = useState<"idle" | "paying" | "declined">("idle");
@@ -56,7 +52,7 @@ export function CheckoutPayment({ courseSlug, totalCents, coupon }: { courseSlug
     if (Object.keys(next).length) return;
     setStatus("paying");
     try {
-      const { orderId } = await payWithCard({ courseSlug, number: data.number ?? "", coupon, installments: Number(data.installments ?? 1) });
+      const { orderId } = await payWithCard(data.number ?? "");
       router.push(confirmed(orderId, "card"));
     } catch {
       setStatus("declined");

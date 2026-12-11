@@ -9,7 +9,7 @@ export type InstructorApplication = {
   experience: string;
   summary: string;
   link: string;
-  sample: { file: string; length: string };
+  sample: { file: string; length: string; url?: string };
   sentAt: string;
   sentTime: string;
   dueLabel: string;
@@ -19,6 +19,7 @@ export type InstructorApplication = {
   decidedAt?: string;
   reason?: string;
   retryFrom?: string;
+  retryAt?: string;
 };
 
 export const MOCK_APPLICATIONS: InstructorApplication[] = [

@@ -2,21 +2,25 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { APPROVAL_CRITERIA } from "@eduflow/contracts";
 import { delay, http } from "@/shared/api";
 import { env } from "@/shared/config";
 import { Alert, Button, Card, Checkbox, TextareaField } from "@/shared/ui";
 
-const CRITERIA = ["Experiência comprovável", "Áudio e imagem adequados", "Didática clara", "Termos aceitos"];
-
-async function decide(id: string, approved: boolean, reason: string) {
-  if (env.useMocks) return delay(500);
-  await http(`/admin/instructor-applications/${id}/${approved ? "approve" : "reject"}`, { method: "POST", body: JSON.stringify({ reason }) });
+async function decide(id: string, approved: boolean, reason: string, criteria: boolean[]) {
+  if (env.useMocks) {
+    await delay(500);
+    return { emailSent: true };
+  }
+  return http<{ emailSent: boolean }>(`/admin/instructor-applications/${id}/${approved ? "approve" : "reject"}`, {
+    method: "POST", body: JSON.stringify(approved ? { criteria } : { reason }),
+  });
 }
 
 /** T36a: aprovar exige todos os critérios; recusar exige motivo (vai por e-mail ao candidato). */
 export function ApplicationDecision({ applicationId }: { applicationId: string }) {
   const router = useRouter();
-  const [checks, setChecks] = useState(CRITERIA.map(() => true));
+  const [checks, setChecks] = useState(APPROVAL_CRITERIA.map(() => env.useMocks));
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,15 +30,22 @@ export function ApplicationDecision({ applicationId }: { applicationId: string }
     if (!approved && reason.trim().length < 10) return setError("Escreva o motivo da recusa (pelo menos 10 caracteres).");
     setError(null);
     setBusy(true);
-    await decide(applicationId, approved, reason);
-    router.push(`/admin/solicitacoes?decisao=${approved ? "aprovada" : "recusada"}`);
+    try {
+      const { emailSent } = await decide(applicationId, approved, reason, checks);
+      router.push(`/admin/solicitacoes?decisao=${approved ? "aprovada" : "recusada"}${emailSent ? "" : "&email=falhou"}`);
+      router.refresh();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Não foi possível registrar a decisão.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <div className="flex flex-col gap-5">
       <Card className="flex flex-col gap-3 p-6">
         <h2 className="font-semibold">Critérios</h2>
-        {CRITERIA.map((c, i) => (
+        {APPROVAL_CRITERIA.map((c, i) => (
           <Checkbox key={c} label={c} checked={checks[i]} onChange={(e) => setChecks((cs) => cs.map((v, j) => (j === i ? e.target.checked : v)))} />
         ))}
       </Card>
