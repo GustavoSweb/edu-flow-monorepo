@@ -30,7 +30,6 @@ import {
   IconBook,
   IconCart,
   IconChart,
-  IconPlay,
   IconPlus,
   IconQuestion,
   IconTile,
@@ -720,37 +719,38 @@ export async function AdminApplicationReviewPage({ params }: Params<"id">) {
   if (!app) notFound();
   return (
     <Container className="flex flex-col gap-6 py-10">
-      <PageHeader eyebrow="Solicitação de instrutor" title={app.name} subtitle={`${app.area} · ${app.boards} · enviada em ${app.sentAt}`} />
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_380px]">
-        <div className="flex flex-col gap-5">
-          <Card className="flex flex-col gap-3 p-6">
+      <PageHeader
+        eyebrow="Solicitação de instrutor"
+        title={<span className="[overflow-wrap:anywhere]">{app.name}</span>}
+        subtitle={[app.area, app.boards, `Enviada em ${app.sentAt}`].filter(Boolean).join(" · ")}
+        actions={<ButtonLink href="/admin/solicitacoes" variant="secondary" size="sm">Voltar às solicitações</ButtonLink>}
+      />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Card className="flex min-w-0 flex-col gap-3 p-4 sm:p-6">
             <h2 className="font-display text-xl font-bold">Experiência</h2>
-            <p className="leading-relaxed text-muted">{app.experience}</p>
-            <a href={app.link.startsWith("http://") || app.link.startsWith("https://") ? app.link : `https://${app.link}`} target="_blank" rel="noreferrer noopener" className="text-sm text-link">
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-muted">{app.experience}</p>
+            <a href={app.link.startsWith("http://") || app.link.startsWith("https://") ? app.link : `https://${app.link}`} target="_blank" rel="noreferrer noopener" className="w-fit max-w-full text-sm text-link underline underline-offset-2 [overflow-wrap:anywhere]">
               {app.link}
             </a>
           </Card>
-          <Card className="flex flex-col gap-3 p-6">
+          <Card className="flex min-w-0 flex-col gap-3 p-4 sm:p-6">
             <h2 className="font-display text-xl font-bold">Aula de amostra</h2>
             {app.sample.url ? (
-              <video src={app.sample.url} controls preload="metadata" aria-label="Aula de amostra" className="aspect-video w-full rounded-md bg-code-bg" />
+              <video src={app.sample.url} controls preload="metadata" aria-label="Aula de amostra" className="block aspect-video max-h-[min(55vh,28rem)] w-full rounded-md bg-code-bg object-contain" />
             ) : (
-              <div className="relative grid aspect-video place-items-center rounded-md bg-code-bg text-white">
-                <button type="button" aria-label="Reproduzir aula de amostra" className="grid size-14 place-items-center rounded-full bg-white/15 hover:bg-white/25">
-                  <IconPlay size={28} />
-                </button>
-              </div>
+              <p className="rounded-md bg-sunken p-4 text-sm text-muted">O vídeo da aula de amostra está indisponível.</p>
             )}
-            <p className="text-sm text-muted">
+            <p className="text-sm text-muted [overflow-wrap:anywhere]">
               {app.sample.file} · {app.sample.length}
             </p>
           </Card>
         </div>
         {app.status === "REVIEW" ? <ApplicationDecision applicationId={app.id} /> : (
-          <Card className="flex flex-col gap-3 p-6">
+          <Card className="flex min-w-0 flex-col gap-3 p-4 sm:p-6">
             <h2 className="font-semibold">{app.status === "APPROVED" ? "Aprovada" : "Recusada"}</h2>
             <p className="text-sm text-muted">{app.decidedAt}</p>
-            {app.reason && <p>{app.reason}</p>}
+            {app.reason && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{app.reason}</p>}
           </Card>
         )}
       </div>
