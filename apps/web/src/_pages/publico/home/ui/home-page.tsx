@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { CatalogQuerySchema, type Area } from "@eduflow/contracts";
 import { getCourses } from "@/entities/course";
 import { env } from "@/shared/config";
-import { ButtonLink, Container, IconBook, IconCertificate, IconChart, IconSearch, inputClass } from "@/shared/ui";
+import { ButtonLink, Container, IconBook, IconCertificate, IconChart, IconClock, IconQuestion, IconSearch, inputClass } from "@/shared/ui";
 import { SiteFooter } from "@/widgets/site-footer";
 import { SiteHeader } from "@/widgets/site-header";
 import { FeaturedCourses } from "./featured-courses";
@@ -28,6 +28,12 @@ const steps = [
   { icon: IconBook, title: "Escolha seu curso", description: "Confira o conteúdo, o instrutor, a carga horária e o preço na página do curso." },
   { icon: IconChart, title: "Estude no seu ritmo", description: "Acesse suas aulas em Meus cursos e acompanhe o que já concluiu." },
   { icon: IconCertificate, title: "Conclua e baixe o certificado", description: "Ao completar todas as aulas, seu certificado fica disponível na plataforma." },
+];
+
+const examFeatures = [
+  { icon: IconQuestion, title: "Banco de questões", description: "Encontre questões de provas anteriores e filtre por banca, disciplina e ano." },
+  { icon: IconClock, title: "Simulados cronometrados", description: "Monte seu simulado e pratique no tempo de prova." },
+  { icon: IconChart, title: "Desempenho por disciplina", description: "Acompanhe seus acertos e identifique o que precisa revisar." },
 ];
 
 export async function HomePage() {
@@ -91,6 +97,25 @@ export async function HomePage() {
           </Container>
         </section>
 
+        <section id="simulados" aria-labelledby="concursos" className="scroll-mt-20 border-y border-border bg-action-soft">
+          <Container className="grid gap-8 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-center lg:gap-12">
+            <div className="flex max-w-md flex-col items-start gap-4">
+              <h2 id="concursos" className="font-display text-3xl font-bold sm:text-4xl">Preparação para concursos</h2>
+              <p className="text-muted">Use as ferramentas de estudo da EduFlow para praticar com provas anteriores e planejar sua revisão.</p>
+              <ButtonLink href="/questoes">Acessar módulo de concursos</ButtonLink>
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-3">
+              {examFeatures.map(({ icon: Icon, title, description }) => (
+                <li key={title} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
+                  <Icon aria-hidden="true" className="mb-1 text-link" />
+                  <h3 className="font-display text-lg leading-tight font-bold">{title}</h3>
+                  <p className="text-sm text-muted">{description}</p>
+                </li>
+              ))}
+            </ul>
+          </Container>
+        </section>
+
         <section aria-labelledby="como-funciona" className="border-y border-border bg-surface">
           <Container className="flex flex-col gap-7 py-12">
             <h2 id="como-funciona" className="font-display text-3xl font-bold">Como funciona</h2>
@@ -115,16 +140,6 @@ export async function HomePage() {
               </div>
               <ButtonLink href="/quero-ser-instrutor" variant="accent" className="shrink-0">Quero ser instrutor</ButtonLink>
             </div>
-          </Container>
-        </section>
-
-        <section id="simulados" aria-labelledby="concursos" className="scroll-mt-20 border-t border-border bg-surface">
-          <Container className="flex flex-col items-start justify-between gap-5 py-10 md:flex-row md:items-center">
-            <div>
-              <h2 id="concursos" className="font-display text-2xl font-bold">Preparação para concursos</h2>
-              <p className="mt-2 max-w-xl text-muted">Em um módulo dedicado, pratique com questões por banca, monte simulados cronometrados e acompanhe seu desempenho.</p>
-            </div>
-            <ButtonLink href="/questoes" variant="secondary" className="shrink-0">Abrir módulo de concursos</ButtonLink>
           </Container>
         </section>
       </main>
