@@ -11,6 +11,7 @@ const options = {
   packages: "external",
   alias: { "@eduflow/contracts": "../../packages/contracts/src/index.ts" },
   sourcemap: true,
+  loader: { ".png": "binary" },
 };
 
 if (process.argv.includes("--watch")) {
