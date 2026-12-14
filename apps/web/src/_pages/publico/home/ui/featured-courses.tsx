@@ -8,7 +8,7 @@ import { ButtonLink, Chip } from "@/shared/ui";
 export function FeaturedCourses({ courses }: { courses: CourseSummary[] }) {
   const [area, setArea] = useState<string | null>(null);
   const availableAreas = Array.from(new Set(courses.map((course) => course.area)));
-  const shown = courses.filter((course) => !area || course.area === area).slice(0, 3);
+  const shown = courses.filter((course) => !area || course.area === area).slice(0, 4);
 
   return (
     <>
@@ -26,7 +26,7 @@ export function FeaturedCourses({ courses }: { courses: CourseSummary[] }) {
         </div>
       )}
       {shown.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">
           {shown.map((course, index) => (
             <CourseCard key={course.id} course={course} index={index} />
           ))}
