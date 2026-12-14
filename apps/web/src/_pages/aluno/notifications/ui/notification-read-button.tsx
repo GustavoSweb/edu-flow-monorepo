@@ -24,8 +24,8 @@ export function NotificationReadButton({ id }: { id?: string }) {
     }
   }
   return <div className="grid gap-1">
-    <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void mark()}>
-      {id ? "Marcar como lida" : "Marcar todas como lidas"}
+    <Button type="button" size="sm" variant={id ? "ghost" : "secondary"} disabled={busy} onClick={() => void mark()}>
+      {busy ? "Marcando…" : id ? "Marcar como lida" : "Marcar todas como lidas"}
     </Button>
     {error && <p role="alert" className="text-sm text-error">{error}</p>}
   </div>;

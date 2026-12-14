@@ -22,8 +22,13 @@ class NotificationsController {
   }
 
   @Get()
-  async list(@CurrentUser() user: SessionUser, @Query("cursor") input: unknown): Promise<NotificationInboxDto> {
+  async list(
+    @CurrentUser() user: SessionUser,
+    @Query("cursor") input: unknown,
+    @Query("status") status: unknown,
+  ): Promise<NotificationInboxDto> {
     const id = validated(z.uuid().optional(), input);
+    const onlyUnread = validated(z.literal("unread").optional(), status) === "unread";
     const userId = user.id;
     return this.db.$transaction(async (db) => {
       const cursor = id ? await db.notification.findFirst({
@@ -31,7 +36,7 @@ class NotificationsController {
       }) : null;
       if (id && !cursor) throw new NotFoundException("Página de notificações não encontrada.");
       const items = await db.notification.findMany({
-        where: { userId, ...(cursor && { OR: [{ createdAt: { lt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { lt: id } }] }) },
+        where: { userId, ...(onlyUnread && { readAt: null }), ...(cursor && { OR: [{ createdAt: { lt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { lt: id } }] }) },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: pageSize + 1,
         select: { id: true, kind: true, title: true, message: true, href: true, createdAt: true, readAt: true },
       });
