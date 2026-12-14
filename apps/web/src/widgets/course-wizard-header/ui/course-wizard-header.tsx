@@ -29,10 +29,12 @@ export function CourseWizardHeader({
       : { href: "/instrutor/cursos", label: "Voltar a Meus cursos" };
 
   return (
-    <div className="flex flex-col gap-6">
-      <ButtonLink href={back.href} size="sm" variant="ghost" className="self-start">
-        <IconArrowLeft size={16} /> {back.label}
-      </ButtonLink>
+    <>
+      <nav aria-label="Voltar no editor do curso" className="sticky top-16 z-10 -my-2 border-b border-border bg-bg py-2">
+        <ButtonLink href={back.href} size="sm" variant="secondary">
+          <IconArrowLeft size={16} /> {back.label}
+        </ButtonLink>
+      </nav>
       <PageHeader
         eyebrow={editingLesson ? "Editar aula" : courseId === "novo" ? "Novo curso" : "Editar curso"}
         title={title || "Novo curso"}
@@ -50,6 +52,6 @@ export function CourseWizardHeader({
         }
       />
       <Stepper steps={env.useMocks ? STEPS : ["Dados do curso", "Estrutura", "Preço", "Revisão"]} current={step} />
-    </div>
+    </>
   );
 }

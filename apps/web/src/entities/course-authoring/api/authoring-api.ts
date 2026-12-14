@@ -57,7 +57,8 @@ export async function getCourseDraft(id: string): Promise<CourseDraft> {
       lessons: module.lessons.map((lesson) => ({
         id: lesson.id, title: lesson.title, kind: lessonKind[lesson.kind],
         length: lesson.practice ? "Python" : lesson.assetName ?? (lesson.content ? lesson.kind === "LINK" ? "Link" : "Texto" : "Sem conteúdo"),
-        configured: Boolean(lesson.assetName || lesson.content || lesson.practice),
+        configured: lesson.kind === "VIDEO" || lesson.kind === "PDF" ? Boolean(lesson.assetName)
+          : lesson.kind === "CODE" ? Boolean(lesson.practice) : Boolean(lesson.content.trim()),
       })),
     })),
   };

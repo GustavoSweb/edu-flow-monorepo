@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { DraftLesson, DraftModule } from "@/entities/course-authoring";
 import { cn } from "@/shared/lib";
-import { Alert, Button, ButtonLink, Card, IconGrip, IconPdf, IconPencil, IconPlay, IconPlus, IconQuestion, inputClass } from "@/shared/ui";
+import { Alert, Button, ButtonLink, Card, IconGrip, IconPdf, IconPencil, IconPlay, IconPlus, IconQuestion, StatusPill, inputClass } from "@/shared/ui";
 import { env } from "@/shared/config";
 import { saveDraft } from "../api/save-draft";
 
@@ -66,7 +66,8 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const lessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
+  const allLessons = modules.flatMap((module) => module.lessons);
+  const missing = allLessons.filter((lesson) => lesson.configured === false).length;
 
   async function save(destination?: string) {
     if (busy) return;
@@ -92,8 +93,12 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
   const moveBtn = "grid size-7 place-items-center rounded text-muted hover:bg-sunken disabled:opacity-30";
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1fr_360px]">
-      <div className="flex flex-col gap-4">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <Alert tone={missing ? "warning" : "info"} title="Todas as aulas precisam de conteúdo antes da revisão">
+          {missing > 0 && <p className="font-semibold">{missing === 1 ? "1 aula sem conteúdo." : `${missing} aulas sem conteúdo.`}</p>}
+          <p>Use <strong>Editar aula</strong> ou <strong>Salvar e editar</strong> para adicionar texto, videoaula, PDF, link ou exercício de código. Você pode salvar o rascunho enquanto prepara o conteúdo.</p>
+        </Alert>
         {!env.useMocks && <form id={formId} onSubmit={(event) => { event.preventDefault(); void save(nextHref); }} />}
         {modules.map((m, i) => (
           <Card key={m.id} className="flex flex-col gap-3 p-5">
@@ -122,8 +127,12 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
                   <li key={l.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-bg px-3 py-2.5 text-[15px]">
                     <IconGrip size={16} className="text-muted" />
                     <Icon size={18} className="text-action" />
-                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{l.title}</span>
-                    <span className="font-mono text-xs text-muted">{l.length}</span>
+                    <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      <p className="font-medium">{l.title}</p>
+                      {l.configured === false ? <StatusPill tone="warning">Sem conteúdo</StatusPill>
+                        : l.configured ? <StatusPill tone="success">Conteúdo salvo</StatusPill>
+                        : <p className="text-xs text-muted">{l.length}</p>}
+                    </div>
                     <button type="button" className={moveBtn} aria-label={`Subir ${l.title}`} disabled={k === 0} onClick={() => update(i, (mm) => ({ ...mm, lessons: move(mm.lessons, k, k - 1) }))}>
                       ↑
                     </button>
@@ -151,7 +160,7 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
             </ul>
             <InlineAdd
               label="Adicionar aula"
-              onAdd={(title) => update(i, (mm) => ({ ...mm, lessons: [...mm.lessons, { id: crypto.randomUUID(), title, kind: env.useMocks ? "video" : "text", length: "Sem conteúdo" }] }))}
+              onAdd={(title) => update(i, (mm) => ({ ...mm, lessons: [...mm.lessons, { id: crypto.randomUUID(), title, kind: env.useMocks ? "video" : "text", length: "Sem conteúdo", configured: false }] }))}
             />
           </Card>
         ))}
@@ -166,7 +175,8 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
           <ul className="flex flex-col gap-2 text-[15px]">
             {[
               { label: "Pelo menos 1 módulo", ok: modules.length > 0 },
-              { label: "Pelo menos 1 aula", ok: lessons > 0 },
+              { label: "Pelo menos 1 aula", ok: allLessons.length > 0 },
+              { label: "Todas as aulas com conteúdo", ok: allLessons.length > 0 && missing === 0 },
               { label: "Preço definido", ok: priceDefined },
             ].map((c) => (
               <li key={c.label} className={cn("flex items-center gap-3", !c.ok && "text-muted")}>
@@ -177,10 +187,6 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
             ))}
           </ul>
         </Card>
-        <div className="rounded-lg bg-sunken p-6">
-          <h2 className="font-semibold">Dica</h2>
-          <p className="mt-2 text-sm text-muted">Use as setas para mudar a ordem. Abra Editar aula para adicionar um vídeo ou outro conteúdo.</p>
-        </div>
       </div>
     </div>
   );
