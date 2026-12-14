@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { AREAS, EXAM_BOARDS, PracticeExerciseSchema, type CourseCardDto, type CourseDetails, type CourseDraftDto, type CourseReviewDto, type LessonDraftDto } from "@eduflow/contracts";
+import { COURSE_AREAS, EXAM_BOARDS, PracticeExerciseSchema, type CourseCardDto, type CourseDetails, type CourseDraftDto, type CourseReviewDto, type LessonDraftDto } from "@eduflow/contracts";
 import {
   CatalogError, CourseRepository, LessonStorage, assertRevision, canPublish, courseNotFound, lessonMediaType,
   type CourseInfo, type CourseRecord, type Decision, type Edit, type LessonInput, type LessonMedia, type LessonRecord, type PublishedCourse,
@@ -19,7 +19,7 @@ function publicCourse(course: PublishedCourse): CourseDetails {
     id, slug, title, modulesCount: course.modules.length,
     lessonsCount: course.modules.reduce((count, module) => count + module.lessons.length, 0),
     subtitle: course.subtitle, audience: course.audience, description: course.description, instructorName: course.owner.name,
-    area: AREAS.find((area) => area === course.area)!, examBoard: EXAM_BOARDS.find((board) => board === course.examBoard)!,
+    area: COURSE_AREAS.find((area) => area === course.area) ?? "Outras áreas", examBoard: EXAM_BOARDS.find((board) => board === course.examBoard) ?? "",
     hours: course.hours, priceCents: course.priceCents!, monthlyPriceCents: course.monthlyPriceCents, questionsCount: 0, mockExamsCount: 0,
     hasCodePractice: course.modules.some(({ lessons }) => lessons.some(({ kind }) => kind === "CODE")),
     modules: course.modules.map(({ title, lessons }) => ({ title, lessonsCount: lessons.length, questionsCount: 0 })),
@@ -35,7 +35,7 @@ function draft(course: CourseRecord): CourseDraftDto {
   const { id, title, subtitle, description, audience, hours, priceCents, installments, status, revision, reviewComment } = course;
   return {
     id, title, subtitle, description, audience, hours, priceCents, installments, monthlyPriceCents: course.monthlyPriceCents, status, revision, reviewComment,
-    area: AREAS.find((area) => area === course.area)!, examBoard: EXAM_BOARDS.find((board) => board === course.examBoard)!,
+    area: COURSE_AREAS.find((area) => area === course.area) ?? "Outras áreas", examBoard: EXAM_BOARDS.find((board) => board === course.examBoard) ?? "",
     modules: course.modules.map((module) => ({ id: module.id, title: module.title, lessons: module.lessons.map(lessonDto) })),
   };
 }

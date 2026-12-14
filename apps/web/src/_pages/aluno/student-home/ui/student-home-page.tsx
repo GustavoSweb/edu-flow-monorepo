@@ -18,7 +18,7 @@ export async function StudentHomePage() {
           {courses.map((course) => (
             <Card key={course.slug} className="flex flex-col gap-3 p-6">
               <h2 className="font-display text-xl font-bold">{course.title}</h2>
-              <p className="text-sm text-muted">{course.examBoard} · {course.modulesCount} módulos</p>
+              <p className="text-sm text-muted">{course.examBoard && `${course.examBoard} · `}{course.modulesCount} módulos</p>
               <p className="text-sm text-muted">Acesso até {new Date(course.accessUntil).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</p>
               <ProgressBar value={course.progress.percent} label={`Progresso em ${course.title}`} />
               <p className="text-sm text-muted">{course.progress.completed} de {course.progress.total} aulas concluídas · {course.progress.percent}%</p>

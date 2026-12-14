@@ -15,7 +15,7 @@ async function visit(origin, path) {
   try {
     const response = await fetch(new URL(path, origin), { signal: AbortSignal.timeout(15_000) });
     const html = await response.text();
-    const valid = response.status === 200 && html.includes("Cursos para concursos")
+    const valid = response.status === 200 && html.includes("Catálogo de cursos")
       && (path === catalog || html.includes('value="menor-preco" selected=""'));
     return { path, ms: performance.now() - start, status: response.status, valid };
   } catch {

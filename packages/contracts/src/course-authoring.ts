@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PracticeExerciseSchema } from "./practice";
-import { AREAS, EXAM_BOARDS } from "./catalog";
+import { COURSE_AREAS, EXAM_BOARDS } from "./catalog";
 
 const title = z.string().trim().min(1).max(150);
 const revision = z.number().int().positive();
@@ -9,8 +9,8 @@ export const CourseInfoSchema = z.object({
   subtitle: z.string().trim().max(240),
   description: z.string().trim().min(30).max(8000),
   audience: z.string().trim().min(5).max(500),
-  area: z.enum(AREAS),
-  examBoard: z.enum(EXAM_BOARDS),
+  area: z.enum(COURSE_AREAS),
+  examBoard: z.enum(["", ...EXAM_BOARDS]),
   hours: z.number().int().min(1).max(4000),
 });
 export const CourseInfoUpdateSchema = CourseInfoSchema.extend({ revision });

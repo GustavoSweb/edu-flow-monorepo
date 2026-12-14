@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AREAS, EXAM_BOARDS } from "./catalog";
+import { COURSE_AREAS, EXAM_BOARDS } from "./catalog";
 
 export const SAMPLE_MAX_BYTES = 500 * 1024 * 1024;
 export const SAMPLE_MAX_SECONDS = 600;
@@ -8,8 +8,8 @@ export const SampleUploadSchema = z.object({ contentType: SampleContentTypeSchem
 export type SampleUpload = { id: string; url: string; fields: Record<string, string> };
 
 export const InstructorApplicationSchema = z.object({
-  area: z.enum(AREAS),
-  boards: z.array(z.enum(EXAM_BOARDS)).min(1).max(EXAM_BOARDS.length)
+  area: z.enum(COURSE_AREAS),
+  boards: z.array(z.enum(EXAM_BOARDS)).max(EXAM_BOARDS.length)
     .refine((boards) => new Set(boards).size === boards.length, "Selecione cada banca uma única vez."),
   experience: z.string().trim().min(40).max(4000),
   link: z.string().trim().max(500)

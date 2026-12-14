@@ -23,6 +23,7 @@ const NAV: Record<Role, NavItem[]> = {
     { href: "/instrutor/cursos", label: "Meus cursos" },
     { href: "/instrutor/resultados", label: "Resultados" },
     { href: "/instrutor/cupons", label: "Cupons" },
+    { href: "/cursos", label: "Catálogo" },
   ],
   ADMIN: [
     { href: "/admin", label: "Visão geral" },
@@ -31,6 +32,7 @@ const NAV: Record<Role, NavItem[]> = {
     { href: "/admin/pedidos", label: "Pedidos", also: ["/admin/reembolsos", "/admin/repasses"] },
     { href: "/admin/metricas", label: "Métricas" },
     { href: "/admin/questoes", label: "Questões" },
+    { href: "/cursos", label: "Catálogo" },
   ],
 };
 

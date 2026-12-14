@@ -6,7 +6,7 @@ import { ButtonLink, Container } from "@/shared/ui";
 import { SiteFooter } from "@/widgets/site-footer";
 import { SiteHeader } from "@/widgets/site-header";
 
-export const metadata: Metadata = { title: "Cursos para concursos · EduFlow" };
+export const metadata: Metadata = { title: "Catálogo de cursos · EduFlow" };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 const asArray = (v: string | string[] | undefined) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
@@ -37,9 +37,8 @@ export async function CatalogPage({ searchParams }: { searchParams: Promise<Sear
       <main id="conteudo">
         <Container className="flex flex-col gap-8 pt-10">
           <header>
-            <p className="font-mono text-xs font-semibold tracking-[0.14em] text-muted uppercase">Catálogo</p>
-            <h1 className="mt-1 font-display text-4xl font-bold">Cursos para concursos</h1>
-            <p className="mt-2 text-muted">Filtre por área, banca e preço.</p>
+            <h1 className="mt-1 font-display text-4xl font-bold">Catálogo de cursos</h1>
+            <p className="mt-2 text-muted">Explore cursos por assunto, área ou preço.</p>
           </header>
           <div className="flex flex-col gap-3 sm:flex-row">
             <CatalogSearch />

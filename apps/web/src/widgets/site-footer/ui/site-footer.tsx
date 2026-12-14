@@ -7,7 +7,7 @@ export function SiteFooter() {
       <Container className="grid gap-10 py-14 md:grid-cols-[2fr_1fr_1fr]">
         <div className="flex flex-col gap-4">
           <Logo tone="inverse" />
-          <p className="max-w-sm text-sm">Do edital à aprovação. Cursos, questões comentadas e simulados para concursos públicos.</p>
+          <p className="max-w-sm text-sm">Cursos em diferentes áreas, com questões comentadas e simulados para quem estuda para concursos.</p>
         </div>
         <nav aria-label="Plataforma" className="flex flex-col gap-2 text-sm">
           <p className="font-semibold text-white">Plataforma</p>

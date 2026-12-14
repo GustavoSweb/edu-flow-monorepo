@@ -1,6 +1,6 @@
 "use client";
 
-import { AREAS, EXAM_BOARDS, SAMPLE_MAX_BYTES, SampleContentTypeSchema, type SampleUpload } from "@eduflow/contracts";
+import { COURSE_AREAS, EXAM_BOARDS, SAMPLE_MAX_BYTES, SampleContentTypeSchema, type SampleUpload } from "@eduflow/contracts";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { delay, http } from "@/shared/api";
@@ -67,7 +67,6 @@ export function ApplyInstructorForm() {
     if (!String(data.get("link") ?? "").trim()) next.link = "Informe um link de apresentação.";
     if (!sample) next.sample = "Envie uma aula de amostra de até 10 minutos.";
     if (!data.get("terms")) next.terms = "Aceite os Termos do instrutor para continuar.";
-    if (!data.getAll("boards").length) next.boards = "Escolha pelo menos uma banca.";
     setErrors(next);
     if (Object.keys(next).length || !sample) return;
     setBusy(true);
@@ -86,16 +85,16 @@ export function ApplyInstructorForm() {
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField label="Área principal" name="area" defaultValue="Tribunais">
-          {AREAS.map((a) => (
+          {COURSE_AREAS.map((a) => (
             <option key={a}>{a}</option>
           ))}
         </SelectField>
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-semibold">Bancas que domina</legend>
+          <legend className="mb-1.5 text-sm font-semibold">Bancas de concurso (opcional)</legend>
           <div className="flex flex-wrap gap-2">
             {EXAM_BOARDS.map((b) => (
               <label key={b} className="cursor-pointer rounded-full border border-border-strong px-3 py-1.5 text-sm has-[:checked]:border-action has-[:checked]:bg-action has-[:checked]:text-on-action">
-                <input type="checkbox" name="boards" value={b} defaultChecked={b === "Vunesp" || b === "FGV"} className="sr-only" />
+                <input type="checkbox" name="boards" value={b} className="sr-only" />
                 {b}
               </label>
             ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { AREAS, EXAM_BOARDS, type CatalogQuery } from "@eduflow/contracts";
+import { COURSE_AREAS, EXAM_BOARDS, type CatalogQuery } from "@eduflow/contracts";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTransition, type FormEvent } from "react";
 import { inputClass } from "@/shared/ui";
@@ -49,7 +49,7 @@ export function CatalogSearch() {
         <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
         <path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <input id="busca" name="q" defaultValue={params.get("q") ?? ""} placeholder="Cargo, órgão ou assunto" className={cn(inputClass, "border-border-strong pl-12")} />
+      <input id="busca" name="q" defaultValue={params.get("q") ?? ""} placeholder="Título ou assunto do curso" className={cn(inputClass, "border-border-strong pl-12")} />
     </form>
   );
 }
@@ -106,8 +106,13 @@ function Group({ title, name, options, selected }: { title: string; name: string
 export function CatalogFilters({ query }: { query: CatalogQuery }) {
   return (
     <div className="flex flex-col gap-6">
-      <Group title="Área" name="area" options={AREAS.map((a) => [a, a])} selected={query.area} />
-      <Group title="Banca" name="banca" options={EXAM_BOARDS.map((b) => [b, b])} selected={query.banca} />
+      <Group title="Área" name="area" options={COURSE_AREAS.map((a) => [a, a])} selected={query.area} />
+      <details open={query.banca.length > 0} className="rounded-md border border-border p-3">
+        <summary className="cursor-pointer text-sm font-semibold">Filtros de concursos</summary>
+        <div className="mt-3">
+          <Group title="Banca" name="banca" options={EXAM_BOARDS.map((b) => [b, b])} selected={query.banca} />
+        </div>
+      </details>
       <Group title="Preço" name="preco" options={Object.entries(PRICE_LABELS)} selected={query.preco} />
     </div>
   );

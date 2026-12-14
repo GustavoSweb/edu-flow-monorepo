@@ -1,6 +1,6 @@
 "use client";
 
-import { AREAS, CourseInfoSchema, EXAM_BOARDS } from "@eduflow/contracts";
+import { COURSE_AREAS, CourseInfoSchema, EXAM_BOARDS } from "@eduflow/contracts";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { CourseDraft } from "@/entities/course-authoring";
@@ -12,6 +12,7 @@ import { createCourse, saveDraft } from "../api/save-draft";
 export function CourseInfoForm({ draft, formId, nextHref }: { draft: CourseDraft; formId: string; nextHref: string }) {
   const router = useRouter();
   const [title, setTitle] = useState(draft.title);
+  const [area, setArea] = useState(draft.area);
   const [board, setBoard] = useState(draft.examBoard);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -61,12 +62,13 @@ export function CourseInfoForm({ draft, formId, nextHref }: { draft: CourseDraft
           <TextareaField label="Descrição" name="description" defaultValue={draft.description} error={errors.description} />
           {!env.useMocks && <TextareaField label="Para quem é o curso" name="audience" defaultValue={draft.audience} error={errors.audience} />}
           <div className="grid gap-4 sm:grid-cols-3">
-            <SelectField label="Área" name="area" defaultValue={draft.area}>
-              {AREAS.map((a) => (
+            <SelectField label="Área" name="area" value={area} onChange={(e) => setArea(e.target.value)}>
+              {COURSE_AREAS.map((a) => (
                 <option key={a}>{a}</option>
               ))}
             </SelectField>
-            <SelectField label="Banca" name="examBoard" value={board} onChange={(e) => setBoard(e.target.value)}>
+            <SelectField label="Banca de concurso (opcional)" name="examBoard" value={board} onChange={(e) => setBoard(e.target.value)}>
+              <option value="">Sem banca</option>
               {EXAM_BOARDS.map((b) => (
                 <option key={b}>{b}</option>
               ))}
@@ -79,7 +81,7 @@ export function CourseInfoForm({ draft, formId, nextHref }: { draft: CourseDraft
         <h2 className="text-sm font-semibold">Capa do curso</h2>
         <div className="flex aspect-[16/9] flex-col justify-between rounded-md bg-[#1f757b] p-4">
           <Badge tone="dark" className="self-start">
-            {board}
+            {board || area}
           </Badge>
           <p className="font-display text-xl leading-tight font-bold text-white">{title || "Título do curso"}</p>
         </div>

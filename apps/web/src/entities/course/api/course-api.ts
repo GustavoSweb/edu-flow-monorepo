@@ -16,7 +16,7 @@ function filterMock(query: CatalogQuery): CourseSummary[] {
     (c) =>
       (!q || `${c.title} ${c.subtitle} ${c.examBoard} ${c.area}`.toLowerCase().includes(q)) &&
       (query.area.length === 0 || query.area.includes(c.area)) &&
-      (query.banca.length === 0 || query.banca.includes(c.examBoard)) &&
+      (query.banca.length === 0 || (c.examBoard !== "" && query.banca.includes(c.examBoard))) &&
       matchesPrice(c.priceCents, query.preco),
   );
   if (query.ordem === "menor-preco") list.sort((a, b) => a.priceCents - b.priceCents);

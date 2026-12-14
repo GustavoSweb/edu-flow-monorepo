@@ -29,7 +29,7 @@ export async function CourseDetailsPage({ params }: Props) {
         <section className="bg-petroleo-800 text-white">
           <Container className="flex flex-col gap-4 py-12">
             <div className="flex gap-2">
-              <Badge tone="dark">{course.examBoard}</Badge>
+              {course.examBoard && <Badge tone="dark">{course.examBoard}</Badge>}
               <Badge tone="dark">{course.area}</Badge>
             </div>
             <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">{course.title}</h1>

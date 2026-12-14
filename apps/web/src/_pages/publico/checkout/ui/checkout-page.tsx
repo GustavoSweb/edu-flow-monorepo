@@ -72,7 +72,7 @@ export async function CheckoutPage({ params, searchParams }: Props) {
             <Card className="flex flex-col gap-5 p-6">
               <div className="flex gap-4">
                 <span className="grid size-16 shrink-0 place-items-center rounded-md bg-petroleo-800 font-mono text-[10px] font-bold tracking-[0.08em] text-white uppercase">
-                  {course.examBoard}
+                  {course.examBoard || course.area}
                 </span>
                 <div>
                   <p className="font-semibold leading-tight">{course.title}</p>

@@ -57,7 +57,7 @@ export function MyCourseCard({ course }: { course: MyCourse }) {
     <article className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-1">
       <div className={cn("flex min-h-[132px] flex-col justify-between gap-6 p-4", course.cover)}>
         <Badge tone="dark" className="self-start">
-          {course.examBoard}
+          {course.examBoard || "Curso"}
         </Badge>
         <h3 className="font-display text-lg leading-tight font-bold text-white">{course.title}</h3>
       </div>

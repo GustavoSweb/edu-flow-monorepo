@@ -32,14 +32,14 @@ export async function getInstructorCourses(): Promise<InstructorCourse[]> {
 export async function getPlatformCourses(): Promise<PlatformCourse[]> {
   if (env.useMocks) return MOCK_PLATFORM_COURSES;
   return (await authenticatedHttp<CourseCardDto[]>("/admin/courses")).map((course) => ({
-    ...course, meta: `${course.examBoard} · ${course.area}`, students: 0, regular: true,
+    ...course, meta: [course.examBoard, course.area].filter(Boolean).join(" · "), students: 0, regular: true,
   }));
 }
 
 export async function getCourseDraft(id: string): Promise<CourseDraft> {
   if (env.useMocks) return { ...MOCK_DRAFT, id };
   if (id === "novo") {
-    return { id, title: "", subtitle: "", description: "", audience: "", area: "TI", examBoard: "FCC", hours: "", priceCents: null, installments: 1, modules: [], coupons: [] };
+    return { id, title: "", subtitle: "", description: "", audience: "", area: "TI", examBoard: "", hours: "", priceCents: null, installments: 1, modules: [], coupons: [] };
   }
   if (!uuid.test(id)) notFound();
   const [draft, coupons] = await Promise.all([

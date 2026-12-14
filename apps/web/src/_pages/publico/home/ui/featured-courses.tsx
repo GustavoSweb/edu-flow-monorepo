@@ -5,16 +5,9 @@ import { useState } from "react";
 import { CourseCard } from "@/entities/course";
 import { ButtonLink, Chip } from "@/shared/ui";
 
-const FILTERS = [
-  { label: "Todos", area: null },
-  { label: "Tribunais", area: "Tribunais" },
-  { label: "Bancários", area: "Bancários" },
-  { label: "Policiais", area: "Policiais" },
-  { label: "TI", area: "TI" },
-] as const;
-
 export function FeaturedCourses({ courses }: { courses: CourseSummary[] }) {
   const [area, setArea] = useState<string | null>(null);
+  const filters = [{ label: "Todos", area: null }, ...Array.from(new Set(courses.map((course) => course.area))).map((area) => ({ label: area, area }))];
   const shown = courses.filter((c) => !area || c.area === area).slice(0, 3);
   return (
     <>
@@ -27,7 +20,7 @@ export function FeaturedCourses({ courses }: { courses: CourseSummary[] }) {
         </ButtonLink>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por área">
-        {FILTERS.map((f) => (
+        {filters.map((f) => (
           <Chip key={f.label} active={area === f.area} onClick={() => setArea(f.area)}>
             {f.label}
           </Chip>

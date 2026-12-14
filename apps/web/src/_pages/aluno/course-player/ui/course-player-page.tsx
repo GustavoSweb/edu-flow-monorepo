@@ -52,7 +52,7 @@ export async function CoursePlayerPage({ params }: Props) {
   return (
     <Container className="flex flex-col gap-6 py-10">
       <PageHeader
-        eyebrow={`${course.examBoard} · ${course.area}`}
+        eyebrow={[course.examBoard, course.area].filter(Boolean).join(" · ")}
         title={course.title}
         subtitle={`${course.modules.length} módulos · ${course.lessonsCount} aulas · ${course.questionsCount} questões · ${course.mockExamsCount} simulados`}
         actions={

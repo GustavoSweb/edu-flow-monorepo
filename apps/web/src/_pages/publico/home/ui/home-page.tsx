@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { CatalogQuerySchema } from "@eduflow/contracts";
-import { getCourses } from "@/entities/course";
+import { CourseCard, getCourses } from "@/entities/course";
 import { CodeBlock } from "@/entities/question";
 import { env } from "@/shared/config";
 import { cn } from "@/shared/lib";
@@ -12,25 +12,25 @@ import { SiteHeader } from "@/widgets/site-header";
 import { FeaturedCourses } from "./featured-courses";
 
 export const metadata: Metadata = {
-  title: "EduFlow · Do edital à aprovação",
-  description: "Cursos, questões comentadas por banca e simulados para concursos públicos.",
+  title: "EduFlow · Cursos on-line",
+  description: "Cursos on-line em diferentes áreas, com questões e simulados para concursos.",
 };
 
-const POPULAR = ["TJ-SP", "Banco do Brasil", "Polícia Federal", "INSS"];
+const POPULAR = ["TI", "Negócios", "Idiomas", "Tribunais"];
 const BOARDS = ["FGV", "CEBRASPE", "FCC", "VUNESP", "CESGRANRIO", "IBFC", "QUADRIX"];
 const AREAS = [
   { label: "Tribunais", meta: "TJs, TRTs, TRFs e tribunais superiores", href: "/cursos?area=Tribunais" },
   { label: "Bancários", meta: "Banco do Brasil, Caixa e BNB", href: "/cursos?area=Banc%C3%A1rios" },
   { label: "Policiais e segurança", meta: "PF, PRF, polícias civis e penais", href: "/cursos?area=Policiais" },
   { label: "Fiscal e controle", meta: "Receita, Sefaz e tribunais de contas", href: "/cursos?area=Fiscal" },
-  { label: "Administrativo", meta: "INSS, prefeituras e agências", href: "/cursos?q=administrativo" },
-  { label: "Educação", meta: "Professores e técnicos de ensino", href: "/cursos?q=educa%C3%A7%C3%A3o" },
-  { label: "Saúde", meta: "Hospitais, Ebserh e secretarias", href: "/cursos?q=sa%C3%BAde" },
+  { label: "Negócios", meta: "Gestão, finanças e empreendedorismo", href: "/cursos?area=Neg%C3%B3cios" },
+  { label: "Educação", meta: "Professores e técnicos de ensino", href: "/cursos?area=Educa%C3%A7%C3%A3o" },
+  { label: "Saúde", meta: "Hospitais, Ebserh e secretarias", href: "/cursos?area=Sa%C3%BAde" },
   { label: "Tecnologia da Informação", meta: "com prática de código", href: "/cursos?area=TI", highlight: true },
 ];
 const TRAIL = [
-  { title: "Estude", text: "Videoaulas e resumos em PDF organizados pelo último edital publicado." },
-  { title: "Pratique", text: "Questões comentadas da sua banca logo depois de cada assunto." },
+  { title: "Estude", text: "Acompanhe videoaulas e materiais organizados em módulos." },
+  { title: "Pratique", text: "Resolva exercícios e pratique para concursos com questões comentadas." },
   { title: "Simule", text: "Simulados cronometrados no formato da prova, com nota por disciplina." },
 ];
 const FEATURES = [
@@ -96,30 +96,30 @@ export async function HomePage() {
         <section className="border-b border-border bg-surface">
           <Container className="grid items-center gap-12 py-16 lg:grid-cols-[1.15fr_1fr] lg:py-20">
             <div className="flex flex-col gap-6">
-              <p className="font-mono text-xs font-semibold tracking-[0.14em] text-muted uppercase">Concursos públicos na prática</p>
+              <p className="font-mono text-xs font-semibold tracking-[0.14em] text-muted uppercase">Cursos on-line</p>
               <h1 className="font-display text-5xl font-bold tracking-tight sm:text-6xl">
-                Do edital à <span className="marca-texto">aprovação</span>.
+                Aprenda no <span className="marca-texto">seu ritmo</span>.
               </h1>
               <p className="max-w-xl text-lg text-muted">
-                Cursos por órgão e cargo, questões comentadas da sua banca e simulados cronometrados. Para tribunais,
-                bancos, polícias, área fiscal e TI.
+                Explore cursos em diferentes áreas. Se você estuda para concursos,
+                pratique com questões comentadas e simulados.
               </p>
               <form action="/cursos" role="search" className="flex flex-col gap-2 sm:flex-row">
                 <label htmlFor="busca-home" className="sr-only">
-                  Qual concurso você vai prestar?
+                  O que você quer aprender?
                 </label>
                 <span className="relative flex-1">
                   <IconSearch className="pointer-events-none absolute inset-y-0 left-4 my-auto text-muted" />
-                  <input id="busca-home" name="q" placeholder="Qual concurso você vai prestar?" className={cn(inputClass, "border-border-strong pl-12")} />
+                  <input id="busca-home" name="q" placeholder="O que você quer aprender?" className={cn(inputClass, "border-border-strong pl-12")} />
                 </span>
                 <button type="submit" className="rounded-md bg-action px-6 py-3 font-semibold text-on-action hover:bg-action-hover">
                   Buscar cursos
                 </button>
               </form>
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-muted">Mais buscados:</span>
+                <span className="text-muted">Áreas:</span>
                 {POPULAR.map((p) => (
-                  <Link key={p} href={`/cursos?q=${encodeURIComponent(p)}`} className="rounded-full border border-border-strong px-3 py-1 text-fg no-underline hover:border-muted">
+                  <Link key={p} href={`/cursos?area=${encodeURIComponent(p)}`} className="rounded-full border border-border-strong px-3 py-1 text-fg no-underline hover:border-muted">
                     {p}
                   </Link>
                 ))}
@@ -128,7 +128,7 @@ export async function HomePage() {
                 Responder uma questão grátis →
               </Link>
             </div>
-            <AnswerSheet />
+            {items[0] && <CourseCard course={items[0]} />}
           </Container>
         </section>
 
@@ -170,7 +170,7 @@ export async function HomePage() {
         <section id="simulados" aria-labelledby="trilha" className="border-y border-border bg-surface">
           <Container className="flex flex-col gap-10 py-16">
             <h2 id="trilha" className="max-w-xl font-display text-3xl font-bold">
-              Estude, pratique e simule — numa trilha só.
+              Preparação para concursos
             </h2>
             <ol className="grid gap-8 md:grid-cols-3">
               {TRAIL.map((t, i) => (
@@ -184,6 +184,7 @@ export async function HomePage() {
                 </li>
               ))}
             </ol>
+            <div className="max-w-xl"><AnswerSheet /></div>
           </Container>
         </section>
 
@@ -278,7 +279,7 @@ export async function HomePage() {
                 </IconTile>
                 <div>
                   <h2 id="instrutores" className="font-display text-2xl font-bold">
-                    Você ensina para concursos? Venda seus cursos aqui.
+                    Publique seus cursos na EduFlow.
                   </h2>
                   <p className="mt-1 text-muted">Comissão de 20% por venda e repasse 8 dias depois, já fora do prazo de reembolso.</p>
                 </div>

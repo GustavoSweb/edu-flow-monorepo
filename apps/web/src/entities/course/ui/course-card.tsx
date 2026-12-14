@@ -11,13 +11,15 @@ export function CourseCard({ course, index = 0 }: { course: CourseSummary; index
     <article className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-1 transition-shadow hover:shadow-2">
       <div className={cn("flex min-h-[132px] flex-col justify-between gap-6 p-4", covers[index % covers.length])}>
         <Badge tone="dark" className="self-start">
-          {course.examBoard}
+          {course.examBoard || course.area}
         </Badge>
         <h3 className="font-display text-lg font-bold leading-tight text-white">{course.title}</h3>
       </div>
       <div className="flex flex-1 flex-col gap-4 p-4">
         <p className="text-sm text-muted">
-          {course.modulesCount} módulos · {course.hasCodePractice ? "práticas de código" : `${course.questionsCount} questões`}
+          {course.modulesCount} {course.modulesCount === 1 ? "módulo" : "módulos"}
+          {course.hasCodePractice && " · prática de código"}
+          {course.questionsCount > 0 && ` · ${course.questionsCount} ${course.questionsCount === 1 ? "questão" : "questões"}`}
         </p>
         <div className="mt-auto flex items-center justify-between gap-3">
           <span className="font-display text-xl font-bold tabular-nums">{formatPrice(course.priceCents)}</span>
