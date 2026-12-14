@@ -6,8 +6,7 @@ import { ButtonLink, Container, Logo } from "@/shared/ui";
 
 const NAV = [
   { href: "/cursos", label: "Catálogo" },
-  { href: "/questoes", label: "Questões" },
-  { href: "/#simulados", label: "Simulados" },
+  { href: "/#simulados", label: "Concursos" },
   { href: "/quero-ser-instrutor", label: "Para instrutores" },
 ];
 
