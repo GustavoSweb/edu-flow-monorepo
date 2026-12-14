@@ -5,6 +5,8 @@ export type Session = { id: string; refreshHash: string; remember: boolean; expi
 export type Verification = { verificationTokenHash: string; verificationExpiresAt: Date };
 export type NewAccount = Pick<Account, "name" | "email" | "passwordHash"> & Verification & { termsAcceptedAt: Date };
 
+export type NewGoogleAccount = Pick<NewAccount, "name" | "email" | "passwordHash" | "termsAcceptedAt"> & { googleSubject: string; emailVerifiedAt: Date };
+
 export class IdentityError extends Error {
   constructor(readonly code: "INVALID_CREDENTIALS" | "ACCOUNT_BLOCKED" | "EMAIL_UNVERIFIED" | "EMAIL_TAKEN" | "INVALID_VERIFICATION" | "MAIL_UNAVAILABLE", message: string) {
     super(message);
@@ -12,6 +14,9 @@ export class IdentityError extends Error {
 }
 
 export abstract class IdentityRepository {
+  abstract findGoogleAccount(subject: string): Promise<Account | null>;
+  abstract createGoogleAccount(account: NewGoogleAccount): Promise<Account | null>;
+  abstract linkGoogleAccount(userId: string, email: string, subject: string): Promise<boolean>;
   abstract findAccount(email: string): Promise<Account | null>;
   abstract createAccount(account: NewAccount): Promise<Account | null>;
   abstract updateVerification(id: string, verification: Verification): Promise<boolean>;

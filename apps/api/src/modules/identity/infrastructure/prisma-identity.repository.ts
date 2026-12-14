@@ -1,10 +1,28 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../../prisma";
-import { IdentityRepository, type NewAccount, type Verification } from "../domain/identity";
+import { IdentityRepository, type NewAccount, type NewGoogleAccount, type Verification } from "../domain/identity";
 
 @Injectable()
 export class PrismaIdentityRepository extends IdentityRepository {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) { super(); }
+
+  findGoogleAccount(googleSubject: string) {
+    return this.db.user.findUnique({ where: { googleSubject, erasedAt: null } });
+  }
+
+  async createGoogleAccount(data: NewGoogleAccount) {
+    const [account] = await this.db.user.createManyAndReturn({ data, skipDuplicates: true });
+    return account ?? null;
+  }
+
+  async linkGoogleAccount(id: string, email: string, googleSubject: string) {
+    const { count } = await this.db.user.updateMany({
+      where: { id, email, emailVerifiedAt: { not: null }, blockedAt: null, erasedAt: null,
+        OR: [{ googleSubject: null }, { googleSubject }] },
+      data: { googleSubject },
+    });
+    return count === 1;
+  }
 
   findAccount(email: string) {
     return this.db.user.findUnique({ where: { email } });

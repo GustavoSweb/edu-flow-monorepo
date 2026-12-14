@@ -73,6 +73,8 @@ services:
       REDIS_URL: redis://redis:6379
       WEB_ORIGIN: ${WEB_ORIGIN:?Configure WEB_ORIGIN}
       JWT_SECRET: ${JWT_SECRET:?Configure JWT_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET-}
       SMTP_URL: ${SMTP_URL:?Configure SMTP_URL}
       EMAIL_FROM: ${EMAIL_FROM:?Configure EMAIL_FROM}
       S3_ENDPOINT: https://${STORAGE_DOMAIN:?Configure STORAGE_DOMAIN}

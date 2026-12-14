@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Get, HttpCode, Inject, Post, Req, Res,
+  Body, Controller, Get, HttpCode, Inject, Post, Query, Req, Res,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
@@ -10,6 +10,8 @@ import { z } from "zod";
 import { API_CONFIG, type ApiConfig } from "../../../config";
 import { openApiBody, validated } from "../../../http-validation";
 import { IdentityService } from "../application/identity.service";
+import { IdentityError } from "../domain/identity";
+import { GoogleOAuth, googleCookie, googleDeletionCookie, googleStartSchema, type GoogleIntent } from "../infrastructure/google-oauth";
 import { readCookie, SessionAuth } from "./session-auth";
 
 const ACCESS_COOKIE = "ef_session";
@@ -26,9 +28,85 @@ export class AuthController {
     @Inject(IdentityService) private readonly identity: IdentityService,
     @Inject(JwtService) private readonly jwt: JwtService,
     @Inject(SessionAuth) private readonly session: SessionAuth,
-    @Inject(API_CONFIG) config: ApiConfig,
+    @Inject(GoogleOAuth) private readonly google: GoogleOAuth,
+    @Inject(API_CONFIG) private readonly config: ApiConfig,
   ) {
     this.#cookie = { httpOnly: true, secure: config.NODE_ENV === "production", sameSite: "lax", path: "/" };
+  }
+
+  @Get("google/status")
+  googleStatus() {
+    return { enabled: this.google.enabled };
+  }
+
+  @Post("google/start")
+  @Throttle({ default: { ttl: 60_000, limit: 15 } })
+  async startGoogle(@Body() input: unknown, @Req() request: Request, @Res() response: Response) {
+    const parsed = googleStartSchema.safeParse(input);
+    const intent = parsed.data?.intent ?? "login";
+    response.setHeader("Cache-Control", "no-store");
+    if (!this.google.enabled) return this.googleResult(response, intent, "unavailable");
+    if (request.headers.origin !== this.config.WEB_ORIGIN || !parsed.success) {
+      return this.googleResult(response, intent, "failed");
+    }
+    const { next, acceptTerms } = parsed.data;
+    if ((intent === "signup" || intent === "delete") && acceptTerms !== "on") return this.googleResult(response, intent, "terms");
+    try {
+      const owner = intent === "link" || intent === "delete" ? await this.session.claims(request) : undefined;
+      if (owner === null) return this.googleResult(response, intent, "failed");
+      const { cookie, url } = await this.google.start(intent, next, owner);
+      response.cookie(googleCookie, cookie, { ...this.#cookie, path: "/api/auth/google", maxAge: 600_000 });
+      response.redirect(303, url);
+    } catch {
+      this.googleResult(response, intent, "failed");
+    }
+  }
+
+  @Get("google/callback")
+  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  async finishGoogle(@Query("state") state: unknown, @Query("code") code: unknown, @Req() request: Request, @Res() response: Response) {
+    response.setHeader("Cache-Control", "no-store");
+    const flow = await this.google.flow(readCookie(request, googleCookie), state);
+    if (!flow) return this.googleResult(response, "login", "failed");
+    response.clearCookie(googleCookie, { ...this.#cookie, path: "/api/auth/google" });
+    if (typeof code !== "string" || !code || code.length > 2048) {
+      return this.googleResult(response, flow.intent, "cancelled");
+    }
+
+    try {
+      const profile = await this.google.profile(code, flow);
+      if (flow.intent === "delete") {
+        const claims = await this.session.claims(request);
+        if (!claims || claims.sub !== flow.userId || claims.sid !== flow.sessionId || !await this.identity.ownsGoogleIdentity(claims.sub, profile.subject)) {
+          return this.googleResult(response, flow.intent, "deletion_failed");
+        }
+        const proof = await this.google.deletionProof(claims.sub, claims.sid, profile.subject);
+        response.cookie(googleDeletionCookie, proof, { ...this.#cookie, path: "/api/me", maxAge: 300_000 });
+        return this.googleResult(response, flow.intent, "deletion_verified");
+      }
+      if (flow.intent === "link") {
+        const user = await this.session.user(request);
+        if (user.id !== flow.userId || !await this.identity.linkGoogle(user.id, profile)) {
+          return this.googleResult(response, flow.intent, "link_failed");
+        }
+        return this.googleResult(response, flow.intent, "linked");
+      }
+      const user = await this.setSession(response, await this.identity.loginWithGoogle(profile, flow.intent === "signup"));
+      const home = user.role === "ADMIN" ? "/admin" : user.role === "INSTRUCTOR" ? "/instrutor" : "/cursos";
+      return response.redirect(303, new URL(this.google.safeNext(flow.next) ?? home, this.config.WEB_ORIGIN).href);
+    } catch (error) {
+      const result = error instanceof IdentityError
+        ? error.code === "EMAIL_TAKEN" ? "existing" : error.code === "ACCOUNT_BLOCKED" ? "blocked" : "signup_required"
+        : flow.intent === "link" ? "link_failed" : "failed";
+      return this.googleResult(response, flow.intent, result);
+    }
+  }
+
+  private googleResult(response: Response, intent: GoogleIntent, result: string) {
+    const path = (intent === "link" || intent === "delete") ? "/minha-conta/privacidade" : intent === "signup" ? "/cadastro" : "/entrar";
+    const url = new URL(path, this.config.WEB_ORIGIN);
+    url.searchParams.set("google", result);
+    return response.redirect(303, url.href);
   }
 
   @Post("register")

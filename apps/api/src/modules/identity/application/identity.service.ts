@@ -66,11 +66,42 @@ export class IdentityService {
     if (account.blockedAt) throw new IdentityError("ACCOUNT_BLOCKED", "Esta conta foi bloqueada pela administração.");
     if (!account.emailVerifiedAt) throw new IdentityError("EMAIL_UNVERIFIED", "Confirme seu e-mail antes de entrar.");
 
+    return this.startSession(account.id, dto.remember);
+  }
+
+  async loginWithGoogle(profile: { subject: string; email: string; name: string }, signup: boolean) {
+    let account = await this.accounts.findGoogleAccount(profile.subject);
+    if (!account) {
+      if (await this.accounts.findAccount(profile.email)) {
+        throw new IdentityError("EMAIL_TAKEN", "Entre com sua senha para conectar o Google.");
+      }
+      if (!signup) throw new IdentityError("INVALID_CREDENTIALS", "Crie sua conta para continuar.");
+      const now = new Date();
+      account = await this.accounts.createGoogleAccount({
+        googleSubject: profile.subject, email: profile.email, name: profile.name,
+        passwordHash: await this.passwords.hash(token()), termsAcceptedAt: now, emailVerifiedAt: now,
+      }) ?? await this.accounts.findGoogleAccount(profile.subject);
+      if (!account) throw new IdentityError("EMAIL_TAKEN", "Entre com sua senha para conectar o Google.");
+    }
+    if (account.blockedAt) throw new IdentityError("ACCOUNT_BLOCKED", "Esta conta foi bloqueada pela administração.");
+    return this.startSession(account.id, false);
+  }
+
+  async ownsGoogleIdentity(userId: string, subject: string) {
+    const account = await this.accounts.findGoogleAccount(subject);
+    return account?.id === userId && !account.blockedAt;
+  }
+
+  linkGoogle(userId: string, profile: { email: string; subject: string }) {
+    return this.accounts.linkGoogleAccount(userId, profile.email, profile.subject);
+  }
+
+  private async startSession(userId: string, remember: boolean) {
     const refresh = token();
-    const expiresAt = new Date(Date.now() + (dto.remember ? 30 : 1) * DAY);
-    const session = await this.accounts.createSession(account.id, digest(refresh), dto.remember, expiresAt);
+    const expiresAt = new Date(Date.now() + (remember ? 30 : 1) * DAY);
+    const session = await this.accounts.createSession(userId, digest(refresh), remember, expiresAt);
     if (!session) throw new IdentityError("ACCOUNT_BLOCKED", "Esta conta foi bloqueada pela administração.");
-    return { user: accountView(session.user), id: session.id, refresh, expiresAt, remember: dto.remember };
+    return { user: accountView(session.user), id: session.id, refresh, expiresAt, remember };
   }
 
   async refresh(previous: string | undefined) {

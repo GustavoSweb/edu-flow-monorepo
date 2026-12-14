@@ -1,12 +1,12 @@
-import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Query, Res, UseGuards } from "@nestjs/common";
+import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, Module, NotFoundException, Param, ParseUUIDPipe, Patch, Query, Req, Res, UseGuards } from "@nestjs/common";
 import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { DeletionRequestSchema, PrivacyDecisionSchema, PrivacyRetentionDecisionSchema, PrivacyStateSchema, type PrivacyRequestDto, type SessionUser } from "@eduflow/contracts";
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import type { PrivacyRequest } from "../../generated/prisma/client";
 import { openApiBody, validated } from "../../http-validation";
 import { PrismaService } from "../../prisma";
-import { CurrentUser, IdentityModule, PasswordHasher, RequireRoles, SessionGuard } from "../identity";
+import { CurrentUser, GoogleOAuth, googleDeletionCookie, IdentityModule, PasswordHasher, readCookie, RequireRoles, SessionAuth, SessionGuard } from "../identity";
 import { personalData } from "./export";
 import { AccountErasure } from "./erase";
 
@@ -21,7 +21,8 @@ function view(row: PrivacyRequest): PrivacyRequestDto {
 @Controller()
 class PrivacyController {
   constructor(@Inject(PrismaService) private readonly db: PrismaService, @Inject(PasswordHasher) private readonly passwords: PasswordHasher,
-    @Inject(AccountErasure) private readonly erasure: AccountErasure) {}
+    @Inject(AccountErasure) private readonly erasure: AccountErasure,
+    @Inject(GoogleOAuth) private readonly google: GoogleOAuth, @Inject(SessionAuth) private readonly session: SessionAuth) {}
 
   @Get("me")
   profile(@CurrentUser() user: SessionUser) { return user; }
@@ -46,13 +47,19 @@ class PrivacyController {
   @HttpCode(202)
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @openApiBody(DeletionRequestSchema)
-  async request(@CurrentUser() user: SessionUser, @Body() input: unknown) {
-    const { password } = validated(DeletionRequestSchema, input);
+  async request(@CurrentUser() user: SessionUser, @Body() input: unknown, @Req() request: Request) {
+    const confirmation = validated(DeletionRequestSchema, input);
     const account = await this.db.user.findUnique({ where: { id: user.id, blockedAt: null }, select: { passwordHash: true } });
-    if (!account || !await this.passwords.verify(account.passwordHash, password)) throw new ForbiddenException("Senha incorreta.");
+    if (!account) throw new ForbiddenException("Confirme sua conta e tente novamente.");
+    const proof = "google" in confirmation ? await this.google.deletionSubject(
+      readCookie(request, googleDeletionCookie), user.id, (await this.session.claims(request))?.sid,
+    ) : null;
+    if ("google" in confirmation ? !proof : !await this.passwords.verify(account.passwordHash, confirmation.password)) {
+      throw new ForbiddenException("Confirme sua identidade e tente novamente.");
+    }
     return this.db.$transaction(async (db) => {
       await db.$queryRaw`SELECT id FROM users WHERE id = ${user.id}::uuid FOR UPDATE`;
-      if (!await db.user.findUnique({ where: { id: user.id, blockedAt: null, passwordHash: account.passwordHash }, select: { id: true } })) {
+      if (!await db.user.findUnique({ where: { id: user.id, blockedAt: null, ...(proof ? { googleSubject: proof } : { passwordHash: account.passwordHash }) }, select: { id: true } })) {
         throw new ForbiddenException("Confirme sua conta e tente novamente.");
       }
       const existing = await db.privacyRequest.findFirst({ where: { userId: user.id, status: { in: ["REQUESTED", "IN_REVIEW"] } } });

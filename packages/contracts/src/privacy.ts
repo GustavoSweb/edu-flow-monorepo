@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-export const DeletionRequestSchema = z.object({ password: z.string().min(1).max(128), confirm: z.literal(true) }).strict();
+export const DeletionRequestSchema = z.union([
+  z.object({ password: z.string().min(1).max(128), confirm: z.literal(true) }).strict(),
+  z.object({ google: z.literal(true), confirm: z.literal(true) }).strict(),
+]);
 export const PrivacyDecisionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("REVIEW") }).strict(),
   z.object({ action: z.literal("APPROVE"), confirm: z.literal(true), successorId: z.uuid().optional() }).strict(),

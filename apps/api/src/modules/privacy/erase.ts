@@ -89,7 +89,7 @@ export class AccountErasure implements OnModuleInit, OnModuleDestroy {
       await db.privacyRequest.updateMany({ where: { userId, id: { not: id } }, data: { note: null, userId: null } });
       await db.user.update({ where: { id: userId }, data: {
         name: "Conta excluída", email: `deleted-${randomUUID()}@example.invalid`, passwordHash,
-        role: "STUDENT", blockedAt: now, erasedAt: now, emailVerifiedAt: null, connectAccountId: null,
+        role: "STUDENT", blockedAt: now, erasedAt: now, emailVerifiedAt: null, connectAccountId: null, googleSubject: null,
         verificationTokenHash: null, verificationExpiresAt: null,
       } });
       return db.privacyRequest.update({ where: { id }, data: {
