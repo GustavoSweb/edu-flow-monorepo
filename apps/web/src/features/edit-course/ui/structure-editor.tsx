@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { DraftLesson, DraftModule } from "@/entities/course-authoring";
 import { cn } from "@/shared/lib";
-import { Alert, Button, Card, IconGrip, IconPdf, IconPencil, IconPlay, IconPlus, IconQuestion, inputClass } from "@/shared/ui";
+import { Alert, Button, ButtonLink, Card, IconGrip, IconPdf, IconPencil, IconPlay, IconPlus, IconQuestion, inputClass } from "@/shared/ui";
 import { env } from "@/shared/config";
 import { saveDraft } from "../api/save-draft";
 
@@ -69,7 +68,7 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
   const [saved, setSaved] = useState(false);
   const lessons = modules.reduce((acc, m) => acc + m.lessons.length, 0);
 
-  async function save(continueAfter: boolean) {
+  async function save(destination?: string) {
     if (busy) return;
     setBusy(true);
     setSaved(false);
@@ -81,7 +80,7 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
         setSavedLessons(new Set(result.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id))));
       }
       setSaved(true);
-      if (continueAfter && nextHref) router.push(nextHref);
+      if (destination) router.push(destination);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Não foi possível salvar a estrutura.");
     } finally {
@@ -95,7 +94,7 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1fr_360px]">
       <div className="flex flex-col gap-4">
-        {!env.useMocks && <form id={formId} onSubmit={(event) => { event.preventDefault(); void save(true); }} />}
+        {!env.useMocks && <form id={formId} onSubmit={(event) => { event.preventDefault(); void save(nextHref); }} />}
         {modules.map((m, i) => (
           <Card key={m.id} className="flex flex-col gap-3 p-5">
             <div className="flex items-center gap-2">
@@ -120,10 +119,10 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
               {m.lessons.map((l: DraftLesson, k) => {
                 const Icon = ICON[l.kind];
                 return (
-                  <li key={l.id} className="flex items-center gap-3 rounded-md border border-border bg-bg px-3 py-2.5 text-[15px]">
+                  <li key={l.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-bg px-3 py-2.5 text-[15px]">
                     <IconGrip size={16} className="text-muted" />
                     <Icon size={18} className="text-action" />
-                    <span className="flex-1">{l.title}</span>
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{l.title}</span>
                     <span className="font-mono text-xs text-muted">{l.length}</span>
                     <button type="button" className={moveBtn} aria-label={`Subir ${l.title}`} disabled={k === 0} onClick={() => update(i, (mm) => ({ ...mm, lessons: move(mm.lessons, k, k - 1) }))}>
                       ↑
@@ -137,9 +136,15 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
                     >
                       ↓
                     </button>
-                    {(env.useMocks || savedLessons.has(l.id)) && <Link href={`/instrutor/cursos/${courseId}/aulas/${l.id}`} aria-label={`Editar ${l.title}`} className="text-fg">
-                      <IconPencil size={18} />
-                    </Link>}
+                    {env.useMocks || savedLessons.has(l.id) ? (
+                      <ButtonLink href={`/instrutor/cursos/${courseId}/aulas/${l.id}`} size="sm" variant="secondary" aria-label={`Editar aula: ${l.title}`}>
+                        <IconPencil size={16} /> Editar aula
+                      </ButtonLink>
+                    ) : (
+                      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => void save(`/instrutor/cursos/${courseId}/aulas/${l.id}`)}>
+                        <IconPencil size={16} /> Salvar e editar
+                      </Button>
+                    )}
                   </li>
                 );
               })}
@@ -151,7 +156,7 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
           </Card>
         ))}
         <InlineAdd block label="Adicionar módulo" onAdd={(title) => setModules((ms) => [...ms, { id: crypto.randomUUID(), title, lessons: [] }])} />
-        {!env.useMocks && <Button className="self-start" variant="secondary" disabled={busy} onClick={() => void save(false)}>{busy ? "Salvando…" : "Salvar estrutura"}</Button>}
+        {!env.useMocks && <Button className="self-start" variant="secondary" disabled={busy} onClick={() => void save()}>{busy ? "Salvando…" : "Salvar estrutura"}</Button>}
         {saved && <Alert tone="success" title="Estrutura salva." />}
         {error && <Alert tone="error" title={error} />}
       </div>
@@ -174,7 +179,7 @@ export function StructureEditor({ courseId, initial, initialRevision, formId, ne
         </Card>
         <div className="rounded-lg bg-sunken p-6">
           <h2 className="font-semibold">Dica</h2>
-          <p className="mt-2 text-sm text-muted">Use as setas para mudar a ordem. Salve a estrutura antes de abrir o editor de uma aula nova.</p>
+          <p className="mt-2 text-sm text-muted">Use as setas para mudar a ordem. Abra Editar aula para adicionar um vídeo ou outro conteúdo.</p>
         </div>
       </div>
     </div>

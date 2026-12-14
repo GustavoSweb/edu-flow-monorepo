@@ -4,14 +4,32 @@ import { CODE_LIMIT, LESSON_MEDIA_LIMIT, LessonMediaSchema, SaveLessonSchema, ty
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { http } from "@/shared/api";
-import { Alert, Button, Card, Checkbox, SelectField, TextareaField, TextField } from "@/shared/ui";
+import { Alert, Button, Card, Checkbox, IconUpload, SelectField, TextareaField, TextField } from "@/shared/ui";
 import { saveDraft } from "../api/save-draft";
+
+function uploadMedia(url: string, form: FormData, onProgress: (value: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", url);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.round(event.loaded * 100 / event.total));
+    };
+    request.onload = () => {
+      if (request.status >= 200 && request.status < 300) resolve();
+      else reject(new Error("O armazenamento recusou o arquivo. Selecione o arquivo e tente novamente."));
+    };
+    request.onerror = () => reject(new Error("A conexão falhou durante o envio. Tente novamente."));
+    request.send(form);
+  });
+}
 
 export function CatalogLessonForm({ courseId, revision, lesson, moduleLabel }: {
   courseId: string; revision: number; lesson: LessonDraftDto; moduleLabel: string;
 }) {
   const router = useRouter();
-  const [kind, setKind] = useState<LessonKind>(lesson.kind);
+  const [kind, setKind] = useState<LessonKind>(lesson.kind === "TEXT" && !lesson.content && !lesson.description ? "VIDEO" : lesson.kind);
+  const [fileName, setFileName] = useState("");
+  const [progress, setProgress] = useState<number | null>(null);
   const [cases, setCases] = useState(lesson.practice?.tests.length ?? 1);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -23,6 +41,7 @@ export function CatalogLessonForm({ courseId, revision, lesson, moduleLabel }: {
     const form = new FormData(event.currentTarget);
     const file = form.get("file");
     setError(null);
+    setProgress(null);
     setBusy(true);
     try {
       const data = SaveLessonSchema.parse({
@@ -47,7 +66,9 @@ export function CatalogLessonForm({ courseId, revision, lesson, moduleLabel }: {
         const payload = new FormData();
         for (const [key, value] of Object.entries(signed.fields)) payload.append(key, value);
         payload.append("file", file);
-        if (!(await fetch(signed.url, { method: "POST", body: payload })).ok) throw new Error("O armazenamento recusou o arquivo.");
+        setProgress(0);
+        await uploadMedia(signed.url, payload, setProgress);
+        setProgress(null);
         upload = { id: signed.id, name: file.name };
       } else if (mediaType && (kind !== lesson.kind || !lesson.assetName)) {
         throw new Error("Escolha o arquivo desta aula.");
@@ -59,6 +80,7 @@ export function CatalogLessonForm({ courseId, revision, lesson, moduleLabel }: {
       const parsed = failure instanceof Error ? failure : null;
       setError(parsed?.name === "ZodError" ? "Revise o título e o conteúdo da aula." : parsed?.message ?? "Não foi possível salvar a aula.");
     } finally {
+      setProgress(null);
       setBusy(false);
     }
   }
@@ -66,11 +88,11 @@ export function CatalogLessonForm({ courseId, revision, lesson, moduleLabel }: {
   return (
     <Card className="p-6 sm:p-7">
       <form onSubmit={save} className="flex max-w-3xl flex-col gap-5">
-        <p className="text-sm text-muted">{moduleLabel}</p>
+        <div><h2 className="font-display text-xl font-bold">Conteúdo da aula</h2><p className="mt-1 text-sm text-muted">{moduleLabel}</p></div>
         <TextField label="Título da aula" name="title" defaultValue={lesson.title} required maxLength={150} />
-        <SelectField label="Tipo de conteúdo" value={kind} onChange={(event) => setKind(event.target.value as LessonKind)}>
+        <SelectField label="Tipo de conteúdo" value={kind} disabled={busy} onChange={(event) => { setKind(event.target.value as LessonKind); setFileName(""); }}>
           <option value="TEXT">Texto</option><option value="LINK">Link</option>
-          <option value="VIDEO">Vídeo</option><option value="PDF">PDF</option>
+          <option value="VIDEO">Videoaula (MP4)</option><option value="PDF">PDF</option>
           <option value="CODE">Exercício de código (Python)</option>
         </SelectField>
         <TextareaField label="Descrição da aula" name="description" defaultValue={lesson.description} maxLength={8000} />
@@ -95,17 +117,26 @@ export function CatalogLessonForm({ courseId, revision, lesson, moduleLabel }: {
         </div>}
         {mediaType && (
           <div className="flex flex-col gap-2">
-            <label htmlFor="lesson-media" className="text-sm font-semibold">{kind === "PDF" ? "Material PDF" : "Vídeo MP4"}</label>
-            <input key={mediaType} id="lesson-media" name="file" type="file" accept={mediaType} />
+            <label htmlFor="lesson-media" className="flex cursor-pointer flex-col items-start gap-2 rounded-lg border border-dashed border-border-strong bg-sunken p-4 focus-within:ring-2 focus-within:ring-focus">
+              <span className="flex items-center gap-2 font-semibold"><IconUpload size={18} />{kind === "VIDEO" ? "Selecionar videoaula" : "Selecionar material PDF"}</span>
+              <span className="text-sm text-muted">{kind === "VIDEO" ? "MP4 de até 2 GB." : "PDF de até 50 MB."} O arquivo é enviado ao salvar a aula.</span>
+              <input key={mediaType} id="lesson-media" name="file" type="file" accept={mediaType} disabled={busy} className="sr-only"
+                onChange={(event) => setFileName(event.target.files?.[0]?.name ?? "")} />
+              {fileName && <span className="max-w-full text-sm font-medium [overflow-wrap:anywhere]">Selecionado: {fileName}</span>}
+            </label>
+            {progress !== null && <div className="grid gap-1" role="status">
+              <label htmlFor="lesson-upload-progress" className="text-sm text-muted">{progress === 100 ? "Validando arquivo…" : `Enviando arquivo: ${progress}%`}</label>
+              <progress id="lesson-upload-progress" max={100} value={progress} className="w-full accent-action" />
+            </div>}
             {kind === lesson.kind && lesson.assetUrl && (
-              <a href={lesson.assetUrl} target="_blank" rel="noreferrer" className="text-link underline">{lesson.assetName}</a>
+              <a href={lesson.assetUrl} target="_blank" rel="noreferrer" className="text-link underline [overflow-wrap:anywhere]">Arquivo atual: {lesson.assetName}</a>
             )}
             <Checkbox name="allowDownload" label="Liberar download do material" defaultChecked={lesson.allowDownload} />
           </div>
         )}
         <Checkbox name="freePreview" label="Aula gratuita (prévia)" defaultChecked={lesson.freePreview} />
         {error && <Alert tone="error" title={error} />}
-        <Button type="submit" disabled={busy} className="self-start">{busy ? "Salvando…" : "Salvar aula"}</Button>
+        <Button type="submit" disabled={busy} className="self-start">{progress !== null ? "Enviando arquivo…" : busy ? "Salvando…" : fileName ? "Enviar arquivo e salvar aula" : "Salvar aula"}</Button>
       </form>
     </Card>
   );

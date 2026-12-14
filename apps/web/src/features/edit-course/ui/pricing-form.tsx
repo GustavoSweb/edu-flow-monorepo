@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { CourseDraft } from "@/entities/course-authoring";
 import { env } from "@/shared/config";
 import { cn } from "@/shared/lib";
-import { Alert, Button, Card, Checkbox, SelectField, TextField } from "@/shared/ui";
+import { Alert, Button, ButtonLink, Card, Checkbox, SelectField, TextField } from "@/shared/ui";
 import { saveDraft } from "../api/save-draft";
 import { CouponManager } from "./coupon-manager";
 
@@ -30,7 +30,8 @@ export function PricingForm({ draft }: { draft: CourseDraft }) {
     { label: "Capa e descrição", ok: draft.description.length > 0 },
     ...(!env.useMocks ? [{ label: "Todas as aulas com conteúdo", ok: draft.modules.every((module) => module.lessons.every((lesson) => lesson.configured)) }] : []),
   ];
-  const ready = checks.every((c) => c.ok);
+  const pendingChecks = checks.filter((check) => !check.ok);
+  const ready = pendingChecks.length === 0;
 
   async function save(sendForReview: boolean) {
     setSending(true);
@@ -98,7 +99,9 @@ export function PricingForm({ draft }: { draft: CourseDraft }) {
         {error && <Alert tone="error" title={error} />}
         {!ready && (
           <Alert tone="warning" title="Publicação bloqueada.">
-            Para publicar, adicione pelo menos 1 módulo com 1 aula e defina o preço.
+            <p>Antes de enviar à revisão, conclua os itens pendentes:</p>
+            <ul className="my-2 list-disc pl-5">{pendingChecks.map(({ label }) => <li key={label}>{label}</li>)}</ul>
+            <ButtonLink href={`/instrutor/cursos/${draft.id}/estrutura`} size="sm" variant="secondary">Voltar à estrutura</ButtonLink>
           </Alert>
         )}
       </div>

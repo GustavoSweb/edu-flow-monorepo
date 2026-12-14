@@ -1,5 +1,5 @@
 import { SaveDraftButton } from "@/features/edit-course";
-import { Button, ButtonLink, PageHeader, Stepper } from "@/shared/ui";
+import { Button, ButtonLink, IconArrowLeft, PageHeader, Stepper } from "@/shared/ui";
 import { env } from "@/shared/config";
 
 const STEPS = ["Dados do curso", "Estrutura", "Preço e cupons", "Revisão"];
@@ -10,19 +10,31 @@ export function CourseWizardHeader({
   title,
   step,
   nextHref,
+  editingLesson = false,
   formId,
 }: {
   courseId: string;
   title: string;
   step: number;
   nextHref?: string;
+  editingLesson?: boolean;
   /** Quando há formulário na etapa, "Continuar" o envia (e ele valida antes de seguir). */
   formId?: string;
 }) {
+  const course = `/instrutor/cursos/${courseId}`;
+  const back = editingLesson || step === 2
+    ? { href: `${course}/estrutura`, label: "Voltar à estrutura" }
+    : step === 1
+      ? { href: `${course}/dados`, label: "Voltar aos dados do curso" }
+      : { href: "/instrutor/cursos", label: "Voltar a Meus cursos" };
+
   return (
     <div className="flex flex-col gap-6">
+      <ButtonLink href={back.href} size="sm" variant="ghost" className="self-start">
+        <IconArrowLeft size={16} /> {back.label}
+      </ButtonLink>
       <PageHeader
-        eyebrow="Novo curso"
+        eyebrow={editingLesson ? "Editar aula" : courseId === "novo" ? "Novo curso" : "Editar curso"}
         title={title || "Novo curso"}
         actions={
           <>

@@ -44,7 +44,7 @@ export async function LessonEditorPage({ params }: { params: Promise<{ id: strin
   const realLesson = env.useMocks ? null : await getDraftLesson(id, lessonId);
   return (
     <Container className="flex flex-col gap-6 py-10">
-      <CourseWizardHeader courseId={draft.id} title={draft.title} step={1} nextHref={`${base(draft.id)}/estrutura`} />
+      <CourseWizardHeader courseId={draft.id} title={draft.title} step={1} editingLesson />
       {realLesson && draft.revision !== undefined
         ? <CatalogLessonForm courseId={draft.id} revision={draft.revision} moduleLabel={moduleLabel} lesson={realLesson} />
         : <LessonEditor courseId={draft.id} moduleLabel={moduleLabel} initialTitle={lesson.title} />}
