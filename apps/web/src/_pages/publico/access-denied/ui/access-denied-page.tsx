@@ -26,7 +26,7 @@ export async function AccessDeniedPage() {
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <ButtonLink href={user ? homeFor(user.role) : "/"} variant={isStudent ? "secondary" : "primary"}>
-              {isStudent ? "Voltar para meus cursos" : "Voltar para o início"}
+              {isStudent ? "Voltar ao catálogo" : "Voltar para o início"}
             </ButtonLink>
             {isStudent && <ButtonLink href="/quero-ser-instrutor">Quero ser instrutor</ButtonLink>}
           </div>

@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@eduflow/contracts"],
   reactStrictMode: true,
   outputFileTracingIncludes: { "/practice-runtime/*": ["./node_modules/pyodide/*"] },
+  async redirects() {
+    return [{ source: "/minha-conta", destination: "/cursos", permanent: false }];
+  },
   async rewrites() {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333/api/v1";
     return ["/auth/:path*", "/me/instructor-application/:path*", "/me/enrollments/:path*", "/me/certificates/:path*", "/certificates/:path*", "/admin/instructor-applications/:path*", "/instructor/courses/:path*", "/admin/courses/:path*", "/courses/:path*", "/cart/:path*", "/orders/:path*", "/questions/:path*", "/me/assessments/:path*", "/me/performance/:path*", "/me/payouts/:path*", "/admin/refunds/:path*", "/admin/payouts/:path*", "/admin/connect-accounts/:path*"]

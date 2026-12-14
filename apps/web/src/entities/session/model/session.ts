@@ -21,14 +21,14 @@ export function isRole(value: string | undefined): value is Role {
 
 /** Tela inicial de cada perfil depois de entrar. */
 export function homeFor(role: Role) {
-  return role === "ADMIN" ? "/admin" : role === "INSTRUCTOR" ? "/instrutor" : "/meus-cursos";
+  return role === "ADMIN" ? "/admin" : role === "INSTRUCTOR" ? "/instrutor" : "/cursos";
 }
 
 /** Regras de acesso por prefixo de rota (RN de perfis). */
 export const PROTECTED: { prefix: string; roles: Role[] }[] = [
   { prefix: "/admin", roles: ["ADMIN"] },
   { prefix: "/instrutor", roles: ["INSTRUCTOR", "ADMIN"] },
-  { prefix: "/minha-conta", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
+  { prefix: "/minha-conta/privacidade", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
   { prefix: "/notificacoes", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
   { prefix: "/meus-cursos", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },
   { prefix: "/questoes", roles: ["STUDENT", "INSTRUCTOR", "ADMIN"] },

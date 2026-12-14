@@ -52,8 +52,8 @@ export async function ApplicationStatusPage({ searchParams }: Props) {
                 : { title: "Resposta", meta: "aprovação ou motivo da recusa", state: "todo" },
           ]}
         />
-        <ButtonLink href={canReapply || (rejected && env.useMocks) ? "/quero-ser-instrutor" : env.useMocks ? "/meus-cursos" : "/minha-conta"} variant="secondary" className="self-start">
-          {canReapply ? "Enviar nova solicitação" : env.useMocks ? (rejected ? "Ver critérios" : "Voltar para meus cursos") : "Voltar para minha conta"}
+        <ButtonLink href={canReapply || (rejected && env.useMocks) ? "/quero-ser-instrutor" : env.useMocks ? "/meus-cursos" : "/cursos"} variant="secondary" className="self-start">
+          {canReapply ? "Enviar nova solicitação" : env.useMocks ? (rejected ? "Ver critérios" : "Voltar para meus cursos") : "Voltar ao catálogo"}
         </ButtonLink>
       </Card>
       {env.useMocks && (

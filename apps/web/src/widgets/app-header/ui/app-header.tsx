@@ -124,6 +124,11 @@ export function AppHeader({ role, initials, name }: { role: Role; initials: stri
                     </Link>
                   ))}
                 </li>
+                <li>
+                  <Link href="/minha-conta/privacidade" className="block rounded px-3 py-2 text-sm text-fg no-underline hover:bg-sunken">
+                    Privacidade e dados pessoais
+                  </Link>
+                </li>
                 <li className="mt-1 border-t border-border pt-1 [&_button]:w-full [&_button]:rounded [&_button]:px-3 [&_button]:py-2 [&_button]:text-left [&_button]:text-sm [&_button]:text-error [&_button:hover]:bg-error-soft">
                   <LogoutButton />
                 </li>
