@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { GoogleAuth } from "@/features/google-auth";
 import type { PrivacyRequestDto } from "@eduflow/contracts";
 import { authenticatedHttp } from "@/shared/server-api";
 import { env } from "@/shared/config";
@@ -8,6 +10,7 @@ export async function PrivacyPage() {
   const initial = env.useMocks ? null : await authenticatedHttp<PrivacyRequestDto | null>("/me/deletion-request");
   return <Container className="grid max-w-3xl gap-5 py-12">
     <PageHeader title="Privacidade e dados pessoais" actions={<ButtonLink href="/cursos" variant="secondary">Voltar ao catálogo</ButtonLink>} />
+    <Suspense><GoogleAuth intent="link" /></Suspense>
     <Card className="grid gap-3 p-6">
       <h2 className="font-semibold">Exportar meus dados</h2>
       <p>Baixe em JSON os dados da sua conta e os registros associados às suas atividades no EduFlow.</p>

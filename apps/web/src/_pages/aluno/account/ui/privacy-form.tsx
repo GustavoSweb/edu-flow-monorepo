@@ -1,7 +1,9 @@
 "use client";
 
 import type { PrivacyRequestDto } from "@eduflow/contracts";
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { GoogleAuth } from "@/features/google-auth";
 import { http } from "@/shared/api";
 import { Alert, Button, Checkbox, TextField } from "@/shared/ui";
 
@@ -40,5 +42,16 @@ export function PrivacyForm({ initial }: { initial: PrivacyRequestDto | null }) 
       <Checkbox name="confirm" label="Quero solicitar a exclusão da minha conta." required />
       <div><Button type="submit" variant="danger" disabled={busy}>Enviar solicitação</Button></div>
     </form> : null}
+    {(!entry || ["CANCELED", "DENIED"].includes(entry.status)) && <Suspense><GoogleDeletion busy={busy} onConfirm={() => void change("/me", { method: "DELETE", body: JSON.stringify({ google: true, confirm: true }) })} /></Suspense>}
   </div>;
+}
+
+function GoogleDeletion({ busy, onConfirm }: { busy: boolean; onConfirm: () => void }) {
+  const verified = useSearchParams().get("google") === "deletion_verified";
+  return verified ? (
+    <div className="grid justify-items-start gap-2">
+      <Alert tone="success" title="Identidade confirmada com Google." />
+      <Button type="button" variant="danger" disabled={busy} onClick={onConfirm}>Enviar solicitação de exclusão</Button>
+    </div>
+  ) : <GoogleAuth intent="delete" />;
 }
